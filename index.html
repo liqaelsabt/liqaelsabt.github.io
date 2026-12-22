@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#eef3f2; --surface:#ffffff; --surface2:#e3edeb; --ink:#10262b; --muted:#41595f;
@@ -655,6 +655,41 @@ body:not([data-page="home"]) .hero{display:none}
 .faq-form{display:flex;gap:9px;margin-top:16px}
 .faq-form input{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:13px;
   padding:9px 14px;font:inherit;background:var(--bg);color:var(--ink)}
+
+/* ===== full-site language switch: English/French flip the whole layout =====
+   Arabic stays RTL with its Arabic typefaces; English and French go LTR
+   (menus, header tools, floating buttons and grids mirror automatically
+   through the logical properties above) with Latin typefaces, a ticker
+   travelling the other way, and the hero photo facing the text again. */
+html[dir="ltr"] body{font-family:"Public Sans",system-ui,sans-serif;line-height:1.65}
+html[dir="ltr"] h1,html[dir="ltr"] h2,html[dir="ltr"] h3,html[dir="ltr"] .serif,
+html[dir="ltr"] .brand,html[dir="ltr"] .site-name b,html[dir="ltr"] .entry b,
+html[dir="ltr"] .id-option b,html[dir="ltr"] .page-name,html[dir="ltr"] .quote,
+html[dir="ltr"] .author-quote,html[dir="ltr"] .stat b,html[dir="ltr"] .j-day,
+html[dir="ltr"] .axis .n,html[dir="ltr"] .book .book-n,html[dir="ltr"] .day b,
+html[dir="ltr"] .entry .e-num,html[dir="ltr"] .art-card .art-ph{
+  font-family:"Lora",Georgia,serif}
+html[dir="ltr"] #zoom-tools,html[dir="ltr"] #assistant{
+  font-family:"Public Sans",system-ui,sans-serif}
+html[dir="ltr"] .ticker-set{direction:ltr}
+html[dir="ltr"] .ticker-track{animation-name:tickerMoveLtr}
+@keyframes tickerMoveLtr{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media (prefers-reduced-motion:reduce){
+  html[dir="ltr"] .ticker-track{animation:tickerMoveLtr 55s linear infinite!important}
+  html[dir="ltr"] .ticker.paused .ticker-track{animation-play-state:paused!important}
+}
+@media (prefers-reduced-motion:reduce) and (hover:hover) and (pointer:fine){
+  html[dir="ltr"] .ticker:hover .ticker-track{animation-play-state:paused!important}
+}
+html[dir="ltr"] .hero-photo img{transform:none}
+html[dir="ltr"] .hero-photo::after{
+  background:linear-gradient(to right,rgba(14,59,54,.5),transparent 30%),
+             linear-gradient(to top,rgba(8,35,31,.42),transparent 34%)}
+html[dir="ltr"] .hero-caption{left:auto;right:18px}
+html[dir="ltr"] .site-brand{padding:10px 26px 10px 22px}
+html[dir="ltr"] .site-logo text{font-size:9.5px;letter-spacing:.02em}
+html[dir="ltr"] .j-progress i{background:linear-gradient(to right,#e09a3c,#f2c078)}
+html[dir="ltr"] .lang-box select{direction:ltr}
 </style>
 </head>
 <body data-page="home">
@@ -1597,7 +1632,7 @@ document.getElementById('jOpen').addEventListener('click',function(){
   function render(){
     var q=norm(input.value.trim());
     var list=entries().filter(function(e){
-      return !q||norm(e.t+' '+e.d+' '+e.k).indexOf(q)>-1;
+      return !q||norm(e.t+' '+e.d+' '+e.k+' '+(window.LQ_T_ALL?window.LQ_T_ALL(e.t)+' '+window.LQ_T_ALL(e.d):'')).indexOf(q)>-1;
     }).slice(0,14);
     if(!list.length){
       results.innerHTML='<p class="search-none">لا نتائج مطابقة لبحثك. جرّب كلمة أخرى مثل: مقالات، محاور، يوتيوب.</p>';
@@ -1691,53 +1726,527 @@ document.getElementById('jOpen').addEventListener('click',function(){
   if(el)el.textContent=String(n);
 })();
 
-/* Language combobox: translates the interface chrome; series content stays Arabic */
+/* Language combobox: full-site translation (Arabic default, English, French).
+   Every visible text node and label attribute on the site — ticker, header,
+   menus, all pages, forms, search, assistant, zoom tools, and content the
+   page generates later (axes, situations, journey, articles, status) — is
+   translated from the Arabic source below, and the layout flips direction
+   (RTL for Arabic, LTR for English/French) so the whole site changes shape.
+   A MutationObserver translates anything generated after a language switch,
+   and switching back to Arabic restores the original Arabic text exactly. */
 (function(){
-  var T={
-    ar:{site_name:'لقاء السبت',site_slogan:'بس مش كل سبت ◆ سلسلة الأستاذ محمد زكي في التنمية البشرية وخبرات الحياة',
-      lang_label:'اللغة',visits_label:'زياراتك على هذا الجهاز',search_label:'بحث',ticker_badge:'أخبار لقاء السبت',
-      nav_home:'الرئيسية',nav_about:'عن السلسلة',nav_articles:'المقالات',nav_books:'الكتب',
-      nav_situations:'بنك المواقف',nav_journey:'رحلة 303 يوم',nav_author:'عن الأستاذ',nav_contact:'القنوات والتواصل',
-      id_title:'حدّد هويتك',id_sub:'هل تسجّل قارئاً جديداً لحفظ تقدّمك في رحلة 303 يوم، أم تدخل بحسابك، أم تتصفّح كضيف؟',
-      id_register:'تسجيل قارئ جديد',id_register_d:'احفظ تقدّمك في رحلة 303 يوم على هذا الجهاز.',
-      id_login:'دخول قارئ مسجل',id_login_d:'ادخل ببريدك وكلمة مرورك المحفوظين هنا.',
-      id_guest:'الدخول كضيف',id_guest_d:'تصفّح السلسلة فوراً بلا حساب.',assistant_label:'اسأل لقاء السبت',note:''},
-    en:{site_name:'Liqaa Al-Sabt',site_slogan:'But not every Saturday ◆ Mohamed Zaki’s series on self-development and life experience',
-      lang_label:'Language',visits_label:'Your visits on this device',search_label:'Search',ticker_badge:'Liqaa Al-Sabt News',
-      nav_home:'Home',nav_about:'About the Series',nav_articles:'Articles',nav_books:'Books',
-      nav_situations:'Situation Bank',nav_journey:'303-Day Journey',nav_author:'About the Author',nav_contact:'Channels & Contact',
-      id_title:'Identify Yourself',id_sub:'Register as a new reader to save your 303-day journey progress, sign in, or browse as a guest?',
-      id_register:'Register as a New Reader',id_register_d:'Save your 303-day journey progress on this device.',
-      id_login:'Registered Reader Sign-In',id_login_d:'Sign in with the email and password saved here.',
-      id_guest:'Enter as Guest',id_guest_d:'Browse the series right away, no account.',assistant_label:'Ask Liqaa Al-Sabt',
-      note:'Interface labels are shown in English; the series content itself remains in Arabic.'},
-    fr:{site_name:'Liqaa Al-Sabt',site_slogan:'Mais pas chaque samedi ◆ La série de Mohamed Zaki sur le développement personnel et l’expérience de vie',
-      lang_label:'Langue',visits_label:'Vos visites sur cet appareil',search_label:'Recherche',ticker_badge:'Actualités Liqaa Al-Sabt',
-      nav_home:'Accueil',nav_about:'À propos de la série',nav_articles:'Articles',nav_books:'Livres',
-      nav_situations:'Banque de situations',nav_journey:'Parcours de 303 jours',nav_author:'À propos de l’auteur',nav_contact:'Chaînes et contact',
-      id_title:'Identifiez-vous',id_sub:'Vous inscrire comme nouveau lecteur pour garder votre progression du parcours de 303 jours, vous connecter, ou naviguer en invité ?',
-      id_register:'Inscription nouveau lecteur',id_register_d:'Gardez votre progression du parcours de 303 jours sur cet appareil.',
-      id_login:'Connexion lecteur inscrit',id_login_d:'Connectez-vous avec l’e-mail et le mot de passe enregistrés ici.',
-      id_guest:'Entrer comme invité',id_guest_d:'Parcourez la série tout de suite, sans compte.',assistant_label:'Demander à Liqaa Al-Sabt',
-      note:'Les libellés de l’interface sont en français ; le contenu de la série reste en arabe.'}
+  var D={
+  'أخبار لقاء السبت':['Liqaa Al-Sabt News','Actualités Liqaa Al-Sabt'],
+  'السلسلة:':['The Series:','La série :'],
+  '3 كتب و300 مقالة في التنمية البشرية وخبرات الحياة':['3 books and 300 articles on self-development and life experience','3 livres et 300 articles sur le développement personnel et l’expérience de vie'],
+  'المقالات:':['Articles:','Articles :'],
+  'ابحث بالعنوان أو المحور أو الكتاب أو الصيغة المتاحة':['Search by title, axis, book, or available format','Recherchez par titre, axe, livre ou format disponible'],
+  'الكتب الثلاثة:':['The Three Books:','Les trois livres :'],
+  '100 مقالة في كل كتاب، ولكل مقالة لوحتها وصوتها وفيديوها':['100 articles in each book, and every article has its artwork, audio, and video','100 articles dans chaque livre, et chaque article a son illustration, son audio et sa vidéo'],
+  'المحاور العشرة:':['The Ten Axes:','Les dix axes :'],
+  'النفس والعلاقات والأسرة والعمل والمال والوقت وغيرها':['Self, relationships, family, work, money, time, and more','Le soi, les relations, la famille, le travail, l’argent, le temps et bien plus'],
+  'بنك المواقف:':['Situation Bank:','Banque de situations :'],
+  'اختر موقفك الأقرب لحالك وسندلّك على نقطة البداية':['Choose the situation closest to your life and we will point you to a starting point','Choisissez la situation la plus proche de votre vie et nous vous indiquerons un point de départ'],
+  'رحلة 303 يوم:':['303-Day Journey:','Parcours de 303 jours :'],
+  'درس واحد كل صباح، ولقاء كبير كل سبت':['One lesson every morning, and a big meeting every Saturday','Une leçon chaque matin, et un grand rendez-vous chaque samedi'],
+  'عن الأستاذ:':['About the Author:','À propos de l’auteur :'],
+  'تعرّف على الأستاذ محمد زكي صاحب السلسلة':['Meet Mohamed Zaki, the author of the series','Découvrez Mohamed Zaki, l’auteur de la série'],
+  'يوتيوب:':['YouTube:','YouTube :'],
+  'قناة «لقاء السبت» @liqaelsabt جاهزة لبدء النشر':['The “Liqaa Al-Sabt” channel @liqaelsabt is ready to start publishing','La chaîne « Liqaa Al-Sabt » @liqaelsabt est prête à commencer ses publications'],
+  'بودكاست «لقاء السبت بس مش كل سبت» للصوتيات':['The “Liqaa Al-Sabt, But Not Every Saturday” podcast for the audio editions','Le podcast « Liqaa Al-Sabt, mais pas chaque samedi » pour les versions audio'],
+  'إخفاء ×':['Hide ×','Masquer ×'],
+  'إظهار الشريط الإخباري':['Show the news ticker','Afficher le bandeau d’actualités'],
+  'إخفاء الشريط الإخباري':['Hide the news ticker','Masquer le bandeau d’actualités'],
+  'الشريط الإخباري':['News ticker','Bandeau d’actualités'],
+  'لقاء':['Meeting','Rencontre'],
+  'السبت':['Saturday','Samedi'],
+  'لقاء السبت':['Liqaa Al-Sabt','Liqaa Al-Sabt'],
+  'بس مش كل سبت ◆ سلسلة الأستاذ محمد زكي في التنمية البشرية وخبرات الحياة':['But Not Every Saturday ◆ Mohamed Zaki’s series on self-development and life experience','Mais pas chaque samedi ◆ La série de Mohamed Zaki sur le développement personnel et l’expérience de vie'],
+  'اللغة':['Language','Langue'],
+  'زياراتك على هذا الجهاز':['Your visits on this device','Vos visites sur cet appareil'],
+  'بحث':['Search','Recherche'],
+  'القائمة':['Menu','Menu'],
+  'الرئيسية':['Home','Accueil'],
+  'عن السلسلة':['About the Series','À propos de la série'],
+  'المقالات':['Articles','Articles'],
+  'الكتب':['Books','Livres'],
+  'بنك المواقف':['Situation Bank','Banque de situations'],
+  'رحلة 303 يوم':['303-Day Journey','Parcours de 303 jours'],
+  'عن الأستاذ':['About the Author','À propos de l’auteur'],
+  'القنوات والتواصل':['Channels & Contact','Chaînes et contact'],
+  'لقاء السبت — الرئيسية':['Liqaa Al-Sabt — Home','Liqaa Al-Sabt — Accueil'],
+  'لغة واجهة الموقع':['Site language','Langue du site'],
+  'عدد زياراتك لهذا الموقع على هذا الجهاز فقط':['Number of your visits to this site on this device only','Nombre de vos visites sur ce site, sur cet appareil uniquement'],
+  'التنقل':['Navigation','Navigation'],
+  'حدّد هويتك':['Identify Yourself','Identifiez-vous'],
+  'هل تسجّل قارئاً جديداً لحفظ تقدّمك في رحلة 303 يوم، أم تدخل بحسابك، أم تتصفّح كضيف؟':['Register as a new reader to save your 303-day journey progress, sign in with your account, or browse as a guest?','Vous inscrire comme nouveau lecteur pour garder votre progression du parcours de 303 jours, vous connecter à votre compte, ou naviguer en invité ?'],
+  'تسجيل قارئ جديد':['Register as a New Reader','Inscription d’un nouveau lecteur'],
+  'احفظ تقدّمك في رحلة 303 يوم على هذا الجهاز.':['Save your 303-day journey progress on this device.','Gardez votre progression du parcours de 303 jours sur cet appareil.'],
+  'دخول قارئ مسجل':['Registered Reader Sign-In','Connexion d’un lecteur inscrit'],
+  'ادخل ببريدك وكلمة مرورك المحفوظين هنا.':['Sign in with the email and password saved here.','Connectez-vous avec l’e-mail et le mot de passe enregistrés ici.'],
+  'الدخول كضيف':['Enter as Guest','Entrer comme invité'],
+  'تصفّح السلسلة فوراً بلا حساب.':['Browse the series right away, with no account.','Parcourez la série tout de suite, sans compte.'],
+  'إغلاق':['Close','Fermer'],
+  'الاسم':['Name','Nom'],
+  'اسمك الكريم':['Your name','Votre nom'],
+  'البريد الإلكتروني':['Email','Adresse e-mail'],
+  'كلمة المرور':['Password','Mot de passe'],
+  '6 أحرف على الأقل':['At least 6 characters','6 caractères minimum'],
+  'إنشاء الحساب المحلي':['Create the Local Account','Créer le compte local'],
+  'دخول':['Sign In','Se connecter'],
+  'كلمة مرورك':['Your password','Votre mot de passe'],
+  'إغلاق نموذج التسجيل':['Close the registration form','Fermer le formulaire d’inscription'],
+  'إغلاق نموذج الدخول':['Close the sign-in form','Fermer le formulaire de connexion'],
+  'حسابك وتقدّمك محفوظان على هذا الجهاز فقط حتى ربط قاعدة بيانات الموقع؛ فلا تسجيل مركزياً ولا شهادات حتى ذلك الحين، والضيف يتصفّح فوراً دون حفظ تقدّمه باسم.':['Your account and progress are saved on this device only until the site database is connected; there is no central registration and no certificates until then, and guests browse right away without saving progress under a name.','Votre compte et votre progression sont enregistrés sur cet appareil uniquement jusqu’à la connexion de la base de données du site ; il n’y a donc ni inscription centrale ni certificats d’ici là, et les invités naviguent tout de suite sans enregistrer leur progression sous un nom.'],
+  'هذا البريد مسجل على هذا الجهاز من قبل؛ ادخل من «دخول قارئ مسجل».':['This email is already registered on this device; sign in via “Registered Reader Sign-In”.','Cet e-mail est déjà inscrit sur cet appareil ; connectez-vous via « Connexion d’un lecteur inscrit ».'],
+  'لا يوجد حساب بهذا البريد على هذا الجهاز؛ سجّل قارئاً جديداً أولاً.':['There is no account with this email on this device; register as a new reader first.','Aucun compte avec cet e-mail sur cet appareil ; inscrivez-vous d’abord comme nouveau lecteur.'],
+  'كلمة المرور غير صحيحة، حاول مرة أخرى.':['Incorrect password, please try again.','Mot de passe incorrect, veuillez réessayer.'],
+  'أهلاً بك يا':['Welcome,','Bienvenue,'],
+  'قارئنا':['our reader','notre lecteur'],
+  '، أنت داخل بحسابك المحلي على هذا الجهاز. تقدّمك المحفوظ:':[', you are signed in with your local account on this device. Your saved progress:',', vous êtes connecté avec votre compte local sur cet appareil. Votre progression enregistrée :'],
+  'في رحلة لقاء السبت.':['in the Liqaa Al-Sabt journey.','dans le parcours Liqaa Al-Sabt.'],
+  'أنت تتصفّح الآن':['You are now browsing','Vous naviguez maintenant'],
+  'كضيف':['as a guest','en invité'],
+  '. تقدّمك على هذا الجهاز:':['. Your progress on this device:','. Votre progression sur cet appareil :'],
+  '، وسجّل قارئاً جديداً لحفظه باسمك.':[', and register as a new reader to save it under your name.',', et inscrivez-vous comme nouveau lecteur pour l’enregistrer sous votre nom.'],
+  'أكمل رحلة 303 يوم':['Continue the 303-Day Journey','Continuer le parcours de 303 jours'],
+  'تصفّح المقالات':['Browse the Articles','Parcourir les articles'],
+  'خروج / تبديل الهوية':['Sign Out / Switch Identity','Se déconnecter / Changer d’identité'],
+  'سلسلة الأستاذ محمد زكي في التنمية البشرية وخبرات الحياة':['Mohamed Zaki’s series on self-development and life experience','La série de Mohamed Zaki sur le développement personnel et l’expérience de vie'],
+  'بس مش كل سبت':['But Not Every Saturday','Mais pas chaque samedi'],
+  '300 مقالة من خبرة الحياة، تُقرأ وتُسمع وتُشاهد، ولكل مقالة لوحتها الفنية ودرسها وعبرتها. مقالة كل يوم، ولقاء كل سبت، وتغيير يتراكم على مهل.':['300 articles from life experience, to read, hear, and watch, each with its own artwork, lesson, and moral. One article a day, one meeting every Saturday, and change that builds up gently.','300 articles tirés de l’expérience de vie, à lire, à écouter et à regarder, chacun avec son illustration, sa leçon et sa morale. Un article par jour, un rendez-vous chaque samedi, et un changement qui s’accumule en douceur.'],
+  '3 كتب':['3 Books','3 livres'],
+  '300 مقالة':['300 Articles','300 articles'],
+  '10 محاور':['10 Axes','10 axes'],
+  'لوحة وصوت وفيديو لكل مقالة':['Artwork, audio, and video for every article','Illustration, audio et vidéo pour chaque article'],
+  'ابحث بموقفك لا بالترتيب':['Search by your situation, not by order','Cherchez selon votre situation, pas dans l’ordre'],
+  'الأستاذ محمد زكي':['Mohamed Zaki','Mohamed Zaki'],
+  'الأستاذ محمد زكي مؤلف سلسلة «لقاء السبت بس مش كل سبت»':['Mohamed Zaki, author of the “Liqaa Al-Sabt, But Not Every Saturday” series','Mohamed Zaki, auteur de la série « Liqaa Al-Sabt, mais pas chaque samedi »'],
+  'ملخص السلسلة':['Series summary','Résumé de la série'],
+  'من أين تبدأ؟':['Where do you start?','Par où commencer ?'],
+  '«لقاء السبت بس مش كل سبت» سلسلة الأستاذ محمد زكي في التنمية البشرية وخبرات الحياة: 3 كتب و300 مقالة (100 مقالة في كل كتاب)، و303 ملفات صوتية و303 فيديوهات، ولكل مقالة لوحتها الفنية ودرسها وعبرتها. اختر بابًا من الأبواب التالية، وسيفتح وحده أمامك.':['“Liqaa Al-Sabt, But Not Every Saturday” is Mohamed Zaki’s series on self-development and life experience: 3 books and 300 articles (100 articles in each book), 303 audio files and 303 videos, and every article has its own artwork, lesson, and moral. Choose one of the doors below, and it will open on its own before you.','« Liqaa Al-Sabt, mais pas chaque samedi » est la série de Mohamed Zaki sur le développement personnel et l’expérience de vie : 3 livres et 300 articles (100 articles dans chaque livre), 303 fichiers audio et 303 vidéos, et chaque article a son illustration, sa leçon et sa morale. Choisissez une des portes ci-dessous, et elle s’ouvrira seule devant vous.'],
+  'كتب':['Books','Livres'],
+  'مقالة':['Article','Article'],
+  'لوحة فنية':['Artwork','Illustration'],
+  'ملف صوتي':['Audio file','Fichier audio'],
+  'فيديو':['Video','Vidéo'],
+  'أرقام السلسلة':['Series figures','Les chiffres de la série'],
+  'أبواب الموقع':['Site sections','Rubriques du site'],
+  'موعد أسبوعي مع نفسك، والمحاور العشرة التي تتوزع عليها المقالات.':['A weekly appointment with yourself, and the ten axes the articles are spread across.','Un rendez-vous hebdomadaire avec vous-même, et les dix axes entre lesquels se répartissent les articles.'],
+  'فهرس المقالات الـ300: بحث وتصنيف بالمحور والكتاب والصيغة وفرز.':['The index of the 300 articles: search and filter by axis, book, and format, and sort.','L’index des 300 articles : recherche et filtres par axe, livre et format, et tri.'],
+  'الكتب الثلاثة':['The Three Books','Les trois livres'],
+  'ثلاثة كتب تحمل مقالات السلسلة، وصيغ المقالة الأربع.':['Three books carrying the series articles, and the four formats of each article.','Trois livres portant les articles de la série, et les quatre formats de chaque article.'],
+  'اختر موقفك الأقرب لحالك وسندلّك على نقطة البداية.':['Choose the situation closest to your life and we will point you to a starting point.','Choisissez la situation la plus proche de votre vie et nous vous indiquerons un point de départ.'],
+  'درس واحد كل صباح، ولقاء كبير كل سبت، وإيقاع الأسبوع.':['One lesson every morning, a big meeting every Saturday, and the rhythm of the week.','Une leçon chaque matin, un grand rendez-vous chaque samedi, et le rythme de la semaine.'],
+  'عن الأستاذ محمد زكي':['About Mohamed Zaki','À propos de Mohamed Zaki'],
+  'صاحب السلسلة وكاتب مقالاتها.':['The author of the series and writer of its articles.','L’auteur de la série et de ses articles.'],
+  'صاحب السلسلة وكاتب مقالاتها':['The author of the series and writer of its articles','L’auteur de la série et de ses articles'],
+  'دروس صغيرة طوال الأسبوع والسبت اللقاء الكبير':['Small lessons throughout the week, and Saturday is the big meeting','De petites leçons toute la semaine, et le samedi est le grand rendez-vous'],
+  'قناة يوتيوب «لقاء السبت» وبودكاست Spotify.':['The “Liqaa Al-Sabt” YouTube channel and the Spotify podcast.','La chaîne YouTube « Liqaa Al-Sabt » et le podcast Spotify.'],
+  '←':['→','→'],
+  '→':['←','←'],
+  'الرجوع إلى الرئيسية':['Back to Home','Retour à l’accueil'],
+  'موعد أسبوعي مع نفسك':['A Weekly Appointment with Yourself','Un rendez-vous hebdomadaire avec vous-même'],
+  '«لقاء السبت بس مش كل سبت» ليست كتبًا تُقرأ مرة وتُنسى، بل رفقة طويلة: درس صغير كل يوم، ولقاء أكبر كل سبت تراجع فيه ما تعلمته وتطبّقه على حياتك.':['“Liqaa Al-Sabt, But Not Every Saturday” is not books you read once and forget, but a long companionship: a small lesson every day, and a bigger meeting every Saturday where you review what you learned and apply it to your life.','« Liqaa Al-Sabt, mais pas chaque samedi » n’est pas une série de livres qu’on lit une fois puis qu’on oublie, mais un long compagnonnage : une petite leçon chaque jour, et un plus grand rendez-vous chaque samedi pour revoir ce que vous avez appris et l’appliquer à votre vie.'],
+  'تضم السلسلة ثلاثة كتب تجمع 300 مقالة، 100 مقالة في كل كتاب. ولكل مقالة لوحة فنية متميزة تحمل المقالة ودروسها وعبرها وصورًا معبّرة عن محتواها، ولوحة واجهة، وملف صوتي بمحتوى المقالة، وفيديو خاص بها، فصار عندنا 303 لوحات فنية و303 ملفات صوتية و303 فيديوهات.':['The series includes three books gathering 300 articles, 100 articles in each book. Every article has a distinctive artwork carrying the article, its lessons and morals, and expressive images of its content, a cover artwork, an audio file with the article content, and its own video, giving us 303 artworks, 303 audio files, and 303 videos.','La série comprend trois livres réunissant 300 articles, 100 articles dans chaque livre. Chaque article a une illustration distinctive portant l’article, ses leçons et ses morales, ainsi que des images expressives de son contenu, une illustration de couverture, un fichier audio du contenu de l’article et sa propre vidéo, soit au total 303 illustrations, 303 fichiers audio et 303 vidéos.'],
+  'موضوعها التنمية البشرية وخبرات الحياة: النفس والعلاقات والأسرة والعمل والمال والوقت والأزمات، بلغة قريبة من القارئ العادي، ودرس واحد واضح في كل لقاء.':['Its subject is self-development and life experience: self, relationships, family, work, money, time, and crises, in language close to the ordinary reader, with one clear lesson in every meeting.','Son sujet est le développement personnel et l’expérience de vie : le soi, les relations, la famille, le travail, l’argent, le temps et les crises, dans une langue proche du lecteur ordinaire, avec une leçon claire à chaque rendez-vous.'],
+  'لا تُقاس الحكمة بعدد ما قرأت، بل بعدد ما تغيّر في يومك بعد القراءة.':['Wisdom is not measured by how much you have read, but by how much of your day changed after reading.','La sagesse ne se mesure pas à ce que vous avez lu, mais à ce qui a changé dans votre journée après la lecture.'],
+  'فكرة السلسلة':['The idea of the series','L’idée de la série'],
+  'لذلك لا تنتهي كل مقالة عند آخر سطر، بل عند سؤال واحد: ما الذي ستفعله غدًا بشكل مختلف؟':['That is why no article ends at its last line, but at one question: what will you do differently tomorrow?','C’est pourquoi aucun article ne se termine à sa dernière ligne, mais à une question : que ferez-vous différemment demain ?'],
+  'رسم لكتاب مفتوح تتحول صفحاته إلى طريق من الحجارة المضيئة نحو شروق الشمس، وبجواره ثلاثة كتب وكوب شاي':['An illustration of an open book whose pages turn into a path of glowing stones toward the sunrise, with three books and a cup of tea beside it','Illustration d’un livre ouvert dont les pages se transforment en chemin de pierres lumineuses vers le lever du soleil, avec trois livres et une tasse de thé à côté'],
+  'عشرة محاور، حياة واحدة':['Ten Axes, One Life','Dix axes, une seule vie'],
+  'تتوزع المقالات على عشرة محاور تغطي جوانب الحياة. اضغط أي محور لتعرف ما الذي ستجده فيه ومن أين تبدأ.':['The articles are spread across ten axes covering the sides of life. Press any axis to learn what you will find in it and where to start.','Les articles se répartissent entre dix axes couvrant les aspects de la vie. Appuyez sur un axe pour savoir ce que vous y trouverez et par où commencer.'],
+  'محاور السلسلة':['Series axes','Axes de la série'],
+  'النفس':['The Self','Le soi'],
+  'معرفة الذات، وضبط الانفعالات، والتصالح مع النفس قبل محاولة تغيير العالم من حولك.':['Knowing yourself, controlling your emotions, and making peace with yourself before trying to change the world around you.','Se connaître, maîtriser ses émotions et faire la paix avec soi-même avant d’essayer de changer le monde autour de soi.'],
+  'ابدأ بمقالة عن فهم نفسك، ودوّن صفة واحدة تريد تقويتها هذا الأسبوع.':['Start with an article on understanding yourself, and write down one trait you want to strengthen this week.','Commencez par un article sur la connaissance de soi, et notez un trait que vous voulez renforcer cette semaine.'],
+  'العلاقات':['Relationships','Les relations'],
+  'كيف تبني علاقات صحية، وتضع حدودًا بلا قسوة، وتختار من يرافقك في الطريق.':['How to build healthy relationships, set boundaries without harshness, and choose who accompanies you on the road.','Comment construire des relations saines, poser des limites sans dureté et choisir qui vous accompagne sur la route.'],
+  'ابدأ بمقالة عن اختيار الصحبة، وراجع أقرب خمسة أشخاص إليك.':['Start with an article on choosing your company, and review the five people closest to you.','Commencez par un article sur le choix de l’entourage, et passez en revue les cinq personnes les plus proches de vous.'],
+  'الأسرة والتربية':['Family & Parenting','Famille et éducation'],
+  'بيت هادئ وأبناء أسوياء: الحوار، والاحتواء، والتربية بالقدوة قبل الكلام.':['A calm home and well-balanced children: dialogue, embrace, and parenting by example before words.','Un foyer paisible et des enfants équilibrés : le dialogue, l’accueil et l’éducation par l’exemple avant les paroles.'],
+  'ابدأ بمقالة عن الحوار الأسري، واجعل الليلة جلسة استماع بلا هواتف.':['Start with an article on family dialogue, and make tonight a listening session with no phones.','Commencez par un article sur le dialogue familial, et faites de ce soir une séance d’écoute sans téléphones.'],
+  'العمل والنجاح':['Work & Success','Travail et réussite'],
+  'الإتقان، وإدارة الأولويات، وبناء سمعة مهنية تدوم أطول من أي منصب.':['Mastery, managing priorities, and building a professional reputation that lasts longer than any position.','La maîtrise, la gestion des priorités et la construction d’une réputation professionnelle qui dure plus longtemps que tout poste.'],
+  'ابدأ بمقالة عن الإتقان، واختر مهمة واحدة تنجزها اليوم بأفضل ما تستطيع.':['Start with an article on mastery, and choose one task to complete today as well as you possibly can.','Commencez par un article sur la maîtrise, et choisissez une tâche à accomplir aujourd’hui du mieux que vous pouvez.'],
+  'المال':['Money','L’argent'],
+  'علاقة متوازنة مع المال: كسبًا وإنفاقًا وادخارًا، بلا بخل ولا إسراف.':['A balanced relationship with money: earning, spending, and saving, with neither miserliness nor extravagance.','Une relation équilibrée avec l’argent : gagner, dépenser et épargner, sans avarice ni gaspillage.'],
+  'ابدأ بمقالة عن إدارة المصروف، وراجع إنفاقك في آخر أسبوع.':['Start with an article on managing expenses, and review your spending over the past week.','Commencez par un article sur la gestion des dépenses, et passez en revue vos dépenses de la semaine écoulée.'],
+  'الوقت والعادات':['Time & Habits','Temps et habitudes'],
+  'اليوم هو وحدة العمر: عادات صغيرة ثابتة تصنع فرقًا كبيرًا على مدى السنة.':['The day is the unit of a lifetime: small, steady habits make a big difference over the year.','Le jour est l’unité d’une vie : de petites habitudes régulières font une grande différence sur l’année.'],
+  'ابدأ بمقالة عن العادات، وثبّت عادة واحدة صغيرة لمدة سبعة أيام.':['Start with an article on habits, and fix one small habit for seven days.','Commencez par un article sur les habitudes, et ancrez une petite habitude pendant sept jours.'],
+  'الفشل والأزمات':['Failure & Crises','Échec et crises'],
+  'كيف تنهض بعد التعثر، وتقرأ الدرس في الأزمة بدل أن تقف عند ألمها.':['How to rise after stumbling, and read the lesson in a crisis instead of stopping at its pain.','Comment se relever après un faux pas, et lire la leçon dans la crise au lieu de s’arrêter à sa douleur.'],
+  'ابدأ بمقالة عن النهوض بعد الفشل، واكتب درسًا واحدًا من آخر أزمة مررت بها.':['Start with an article on rising after failure, and write one lesson from the last crisis you went through.','Commencez par un article sur le relèvement après l’échec, et écrivez une leçon de la dernière crise que vous avez traversée.'],
+  'التواصل':['Communication','La communication'],
+  'فن الكلام والاستماع: أن تُسمَع كما تقصد، وأن تسمع كما قُصد.':['The art of speaking and listening: to be heard as you mean, and to hear as was meant.','L’art de parler et d’écouter : être entendu comme vous l’entendez, et entendre comme c’était entendu.'],
+  'ابدأ بمقالة عن الاستماع، وجرّب اليوم أن تستمع أكثر مما تتكلم.':['Start with an article on listening, and try today to listen more than you speak.','Commencez par un article sur l’écoute, et essayez aujourd’hui d’écouter plus que vous ne parlez.'],
+  'القيم':['Values','Les valeurs'],
+  'الصدق والأمانة والوفاء: الثوابت التي تحفظ الإنسان حين تتغير الظروف.':['Honesty, trustworthiness, and loyalty: the constants that preserve a person when circumstances change.','L’honnêteté, la probité et la fidélité : les constantes qui préservent l’être humain quand les circonstances changent.'],
+  'ابدأ بمقالة عن قيمة واحدة، وراقب حضورها في قراراتك اليوم.':['Start with an article on one value, and watch its presence in your decisions today.','Commencez par un article sur une valeur, et observez sa présence dans vos décisions aujourd’hui.'],
+  'السعادة ومعنى الحياة':['Happiness & the Meaning of Life','Bonheur et sens de la vie'],
+  'الرضا، والامتنان، وإيجاد معنى يجعل التعب محتملًا والنجاح له طعم.':['Contentment, gratitude, and finding a meaning that makes hardship bearable and success tasteful.','Le contentement, la gratitude et la recherche d’un sens qui rend l’épreuve supportable et donne du goût à la réussite.'],
+  'ابدأ بمقالة عن الرضا، ودوّن ثلاث نعم في يومك قبل النوم.':['Start with an article on contentment, and write down three blessings in your day before sleep.','Commencez par un article sur le contentement, et notez trois bienfaits de votre journée avant de dormir.'],
+  'إغلاق لوحة المحور':['Close the axis panel','Fermer le panneau de l’axe'],
+  'فهرس مقالات السلسلة الـ300: ابحث بالعنوان أو بكلمة من المقالة، أو صفِّ النتائج بالمحور والكتاب والصيغة المتاحة، وافتح أي مقالة لتقرأها وتسمعها وتشاهدها في صفحة واحدة.':['The index of the series’ 300 articles: search by title or by a word from the article, or filter the results by axis, book, and available format, and open any article to read, hear, and watch it on one page.','L’index des 300 articles de la série : recherchez par titre ou par un mot de l’article, ou filtrez les résultats par axe, livre et format disponible, et ouvrez n’importe quel article pour le lire, l’écouter et le regarder sur une seule page.'],
+  'ابحث بعنوان المقالة أو كلمة منها…':['Search by article title or a word from it…','Recherchez par titre d’article ou par un mot de l’article…'],
+  'بحث في المقالات':['Search the articles','Rechercher dans les articles'],
+  'المحور':['Axis','Axe'],
+  'كل المحاور':['All axes','Tous les axes'],
+  'الكتاب':['Book','Livre'],
+  'الكتاب الأول':['Book One','Premier livre'],
+  'الكتاب الثاني':['Book Two','Deuxième livre'],
+  'الكتاب الثالث':['Book Three','Troisième livre'],
+  'الصيغة المتاحة':['Available format','Format disponible'],
+  'كل الصيغ':['All formats','Tous les formats'],
+  'نص':['Text','Texte'],
+  'صوت':['Audio','Audio'],
+  'الترتيب':['Sort','Tri'],
+  'رقم اليوم: من الأول':['Day number: from the first','Numéro du jour : du premier'],
+  'رقم اليوم: من الأخير':['Day number: from the last','Numéro du jour : du dernier'],
+  'العنوان أبجديًا':['Title alphabetically','Titre par ordre alphabétique'],
+  'المقالات في الطريق إليك':['The articles are on their way to you','Les articles sont en route vers vous'],
+  'مقالات السلسلة الـ300 جاهزة بنصوصها ولوحاتها الفنية وملفاتها الصوتية وفيديوهاتها، وتُضاف إلى هذا الفهرس تباعًا. عند إضافة كل مقالة ستظهر هنا بعنوانها ومحورها ورقم يومها، وتفتح في صفحة تجمع اللوحة والصوت والنص والفيديو والدرس المستخلص. حتى ذلك الحين، تعرّف على محاور السلسلة العشرة وابحث بموقفك عن نقطة البداية المناسبة لك.':['The series’ 300 articles are ready with their texts, artworks, audio files, and videos, and are being added to this index one after another. As each article is added, it will appear here with its title, axis, and day number, and will open on a page gathering the artwork, audio, text, video, and the lesson drawn from it. Until then, get to know the series’ ten axes and search by your situation for the right starting point for you.','Les 300 articles de la série sont prêts avec leurs textes, leurs illustrations, leurs fichiers audio et leurs vidéos, et ils sont ajoutés à cet index les uns après les autres. À mesure que chaque article sera ajouté, il apparaîtra ici avec son titre, son axe et son numéro de jour, et s’ouvrira sur une page réunissant l’illustration, l’audio, le texte, la vidéo et la leçon qu’on en tire. D’ici là, découvrez les dix axes de la série et cherchez selon votre situation le point de départ qui vous convient.'],
+  'تحميل المزيد من المقالات':['Load more articles','Charger plus d’articles'],
+  'لا توجد مقالات مطابقة لبحثك.':['There are no articles matching your search.','Aucun article ne correspond à votre recherche.'],
+  'لا نتائج مطابقة':['No matching results','Aucun résultat correspondant'],
+  'جرّب كلمة أخرى، أو أعد ضبط المحور والكتاب والصيغة إلى «الكل» لعرض جميع المقالات المنشورة.':['Try another word, or reset the axis, book, and format to “All” to show all published articles.','Essayez un autre mot, ou remettez l’axe, le livre et le format sur « Tous » pour afficher tous les articles publiés.'],
+  'ثلاثة كتب تحمل مقالات السلسلة الـ300، ولكل كتاب نسختاه Word وPDF، ولكل مقالة فيه لوحتها الفنية وملفها الصوتي وفيديوها.':['Three books carrying the series’ 300 articles; each book has its Word and PDF editions, and every article in it has its artwork, audio file, and video.','Trois livres portant les 300 articles de la série ; chaque livre a ses versions Word et PDF, et chaque article y a son illustration, son fichier audio et sa vidéo.'],
+  'من سلسلة «لقاء السبت بس مش كل سبت»':['From the “Liqaa Al-Sabt, But Not Every Saturday” series','De la série « Liqaa Al-Sabt, mais pas chaque samedi »'],
+  '100 مقالة من مقالات السلسلة، درسًا صغيرًا كل يوم ولقاءً كل سبت.':['100 articles from the series, a small lesson every day and a meeting every Saturday.','100 articles de la série, une petite leçon chaque jour et un rendez-vous chaque samedi.'],
+  'نسخة Word ونسخة PDF':['Word and PDF editions','Versions Word et PDF'],
+  'لوحة فنية لكل مقالة':['An artwork for every article','Une illustration pour chaque article'],
+  'ملف صوتي وفيديو لكل مقالة':['An audio file and a video for every article','Un fichier audio et une vidéo pour chaque article'],
+  '100 مقالة أخرى من خبرات الحياة، لكل مقالة درسها وعبرتها.':['Another 100 articles from life experience, each article with its lesson and moral.','100 autres articles tirés de l’expérience de vie, chaque article avec sa leçon et sa morale.'],
+  '100 مقالة تُكمل بها السلسلة مقالاتها الـ300 في محاورها العشرة.':['100 articles completing the series’ 300 articles across its ten axes.','100 articles qui complètent les 300 articles de la série dans ses dix axes.'],
+  'المقالة الواحدة، أربع طرق للوصول':['One Article, Four Ways to Reach It','Un article, quatre façons d’y accéder'],
+  'كل مقالة في السلسلة جاهزة بأربع صيغ، لتختار ما يناسب وقتك: قراءة هادئة، أو لوحة فنية تُعلّق، أو سماع في الطريق، أو فيديو يُشاهد.':['Every article in the series is ready in four formats, so you can choose what suits your time: quiet reading, an artwork to hang, listening on the road, or a video to watch.','Chaque article de la série est prêt en quatre formats, pour choisir ce qui convient à votre temps : une lecture tranquille, une illustration à accrocher, une écoute en route, ou une vidéo à regarder.'],
+  'المقالة':['The Article','L’article'],
+  'النص الكامل في الكتاب، بنسختي Word وPDF، مع الدروس والعبر المستخلصة. هي الأساس الذي تُبنى عليه بقية الصيغ.':['The full text in the book, in Word and PDF editions, with the lessons and morals drawn from it. It is the foundation on which the other formats are built.','Le texte complet dans le livre, en versions Word et PDF, avec les leçons et morales qu’on en tire. C’est la base sur laquelle se construisent les autres formats.'],
+  'اللوحة الفنية':['The Artwork','L’illustration'],
+  'لوحة متميزة لكل مقالة، تحمل محتواها ودروسها وصورة معبّرة عنها.':['A distinctive artwork for every article, carrying its content, its lessons, and an expressive image of it.','Une illustration distinctive pour chaque article, portant son contenu, ses leçons et une image expressive.'],
+  'الصوت':['The Audio','L’audio'],
+  'ملف صوتي لكل مقالة، تسمع الدرس وأنت في طريقك إلى عملك.':['An audio file for every article; hear the lesson on your way to work.','Un fichier audio pour chaque article ; écoutez la leçon sur le chemin du travail.'],
+  'الفيديو':['The Video','La vidéo'],
+  'فيديو خاص بكل مقالة، يجمع النص والصوت والصورة في لقاء واحد.':['A dedicated video for every article, gathering text, audio, and image in one meeting.','Une vidéo propre à chaque article, réunissant texte, audio et image en un seul rendez-vous.'],
+  'لا تعرف من أين تبدأ؟ اختر الموقف الأقرب لحالك اليوم، وسندلّك على المحور الذي تبدأ منه ومقالاته.':['Don’t know where to start? Choose the situation closest to your life today, and we will point you to the axis to start from and its articles.','Vous ne savez pas par où commencer ? Choisissez la situation la plus proche de votre vie aujourd’hui, et nous vous indiquerons l’axe par lequel commencer et ses articles.'],
+  'مواقف حياتية':['Life situations','Situations de vie'],
+  'اختر موقفًا من الأعلى لتظهر لك نقطة البداية المناسبة.':['Choose a situation above to see the right starting point for you.','Choisissez une situation ci-dessus pour voir le point de départ qui vous convient.'],
+  'أنا غضبان ومش عارف أهدى':['I’m angry and can’t calm down','Je suis en colère et je n’arrive pas à me calmer'],
+  'الغضب يبدأ من النفس وينتهي عندها، فابدأ بمحور النفس لتتعلم ضبط الانفعال قبل أن يكلّفك علاقاتك.':['Anger begins with the self and ends with it, so start with the Self axis to learn to control your emotions before they cost you your relationships.','La colère commence par le soi et se termine par lui ; commencez donc par l’axe du soi pour apprendre à maîtriser vos émotions avant qu’elles ne vous coûtent vos relations.'],
+  'خايف من الفشل':['I’m afraid of failure','J’ai peur de l’échec'],
+  'الخوف من الفشل يُعالج بفهم الفشل نفسه، فابدأ بمحور الفشل والأزمات لتتعلم النهوض وقراءة الدرس.':['Fear of failure is treated by understanding failure itself, so start with the Failure & Crises axis to learn to rise and read the lesson.','La peur de l’échec se soigne en comprenant l’échec lui-même ; commencez donc par l’axe Échec et crises pour apprendre à vous relever et à lire la leçon.'],
+  'ابني عنيد ومش بيسمع الكلام':['My son is stubborn and won’t listen','Mon fils est têtu et n’écoute pas'],
+  'العناد غالبًا رسالة لا مشكلة، فابدأ بمحور الأسرة والتربية لتتعلم الحوار والاحتواء.':['Stubbornness is often a message, not a problem, so start with the Family & Parenting axis to learn dialogue and embrace.','L’entêtement est souvent un message, pas un problème ; commencez donc par l’axe Famille et éducation pour apprendre le dialogue et l’accueil.'],
+  'مديري ظالمني في الشغل':['My manager is treating me unfairly at work','Mon directeur est injuste avec moi au travail'],
+  'بين حقك وحكمتك مساحة تحتاج إدارة، فابدأ بمحور العمل والنجاح لتتعلم الأولويات والسمعة المهنية.':['Between your right and your wisdom there is a space that needs managing, so start with the Work & Success axis to learn priorities and professional reputation.','Entre votre droit et votre sagesse, il y a un espace à gérer ; commencez donc par l’axe Travail et réussite pour apprendre les priorités et la réputation professionnelle.'],
+  'الفلوس بتخلص بسرعة':['Money runs out quickly','L’argent s’épuise vite'],
+  'المشكلة غالبًا في العلاقة مع المال لا في مقداره، فابدأ بمحور المال لتراجع الكسب والإنفاق والادخار.':['The problem is often in the relationship with money, not its amount, so start with the Money axis to review earning, spending, and saving.','Le problème est souvent dans la relation avec l’argent, pas dans son montant ; commencez donc par l’axe de l’argent pour revoir le gain, la dépense et l’épargne.'],
+  'يومي بيضيع ومش بنجز':['My day is wasted and I get nothing done','Ma journée se perd et je n’accomplis rien'],
+  'اليوم الضائع عادات صغيرة متراكمة، فابدأ بمحور الوقت والعادات لتثبّت عادة واحدة تصنع الفرق.':['A wasted day is small accumulated habits, so start with the Time & Habits axis to fix one habit that makes the difference.','Une journée perdue, ce sont de petites habitudes accumulées ; commencez donc par l’axe Temps et habitudes pour ancrer une habitude qui fait la différence.'],
+  'علاقاتي متوترة مع الناس':['My relationships with people are tense','Mes relations avec les gens sont tendues'],
+  'التوتر المتكرر علامة على حدود غير واضحة، فابدأ بمحور العلاقات لتتعلم القرب بلا استنزاف.':['Repeated tension is a sign of unclear boundaries, so start with the Relationships axis to learn closeness without exhaustion.','Une tension répétée est le signe de limites floues ; commencez donc par l’axe des relations pour apprendre la proximité sans épuisement.'],
+  'كلامي بيتفهم غلط دايمًا':['My words are always misunderstood','Mes paroles sont toujours mal comprises'],
+  'بين ما تقصده وما يصل مسافة يقطعها التواصل، فابدأ بمحور التواصل لتتعلم الكلام والاستماع.':['Between what you mean and what arrives there is a distance that communication crosses, so start with the Communication axis to learn speaking and listening.','Entre ce que vous voulez dire et ce qui arrive, il y a une distance que la communication franchit ; commencez donc par l’axe de la communication pour apprendre à parler et à écouter.'],
+  'حاسس إن حياتي بلا معنى':['I feel my life has no meaning','J’ai l’impression que ma vie n’a pas de sens'],
+  'فقدان المعنى يُعالج بالرضا والامتنان وإعادة النظر، فابدأ بمحور السعادة ومعنى الحياة.':['Loss of meaning is treated with contentment, gratitude, and looking again, so start with the Happiness & the Meaning of Life axis.','La perte de sens se soigne par le contentement, la gratitude et un nouveau regard ; commencez donc par l’axe Bonheur et sens de la vie.'],
+  'محتار بين الصح والسهل':['I’m torn between the right thing and the easy thing','J’hésite entre le juste et le facile'],
+  'الحيرة بين الصح والسهل اختبار للقيم، فابدأ بمحور القيم لتثبّت بوصلتك قبل القرار.':['Being torn between the right and the easy is a test of values, so start with the Values axis to steady your compass before deciding.','Hésiter entre le juste et le facile est une épreuve des valeurs ; commencez donc par l’axe des valeurs pour stabiliser votre boussole avant de décider.'],
+  'خطوتك الأولى:':['Your first step:','Votre premier pas :'],
+  'إغلاق لوحة الموقف':['Close the situation panel','Fermer le panneau de la situation'],
+  'درس واحد كل صباح يكفي لعبور السلسلة كلها في نحو عشرة أشهر. حرّك المؤشر لترى أين تقف في الرحلة، وكم تبقّى على اللقاء الأخير.':['One lesson every morning is enough to cross the whole series in about ten months. Move the slider to see where you stand in the journey, and how much remains until the final meeting.','Une leçon chaque matin suffit pour traverser toute la série en une dizaine de mois. Déplacez le curseur pour voir où vous en êtes dans le parcours, et ce qui reste avant le dernier rendez-vous.'],
+  'المرحلة الأولى: بناء الأساس':['Stage One: Building the Foundation','Première étape : poser les fondations'],
+  'تبدأ الرحلة بفهم النفس وضبط العادات الصغيرة التي تصنع اليوم.':['The journey begins with understanding yourself and controlling the small habits that make the day.','Le parcours commence par la connaissance de soi et la maîtrise des petites habitudes qui font la journée.'],
+  'تبدأ الرحلة بفهم النفس وضبط العادات الصغيرة التي تصنع اليوم، حتى يصير الدرس اليومي عادة لا عبئًا.':['The journey begins with understanding yourself and controlling the small habits that make the day, until the daily lesson becomes a habit, not a burden.','Le parcours commence par la connaissance de soi et la maîtrise des petites habitudes qui font la journée, jusqu’à ce que la leçon quotidienne devienne une habitude, pas un fardeau.'],
+  'المرحلة الثانية: توسيع الدائرة':['Stage Two: Widening the Circle','Deuxième étape : élargir le cercle'],
+  'تنتقل من نفسك إلى من حولك: الأسرة والعلاقات والعمل والمال، وتطبّق ما بنيته في المرحلة الأولى.':['You move from yourself to those around you: family, relationships, work, and money, applying what you built in the first stage.','Vous passez de vous-même à ceux qui vous entourent : la famille, les relations, le travail et l’argent, en appliquant ce que vous avez construit à la première étape.'],
+  'المرحلة الثالثة: الحكمة والمعنى':['Stage Three: Wisdom & Meaning','Troisième étape : sagesse et sens'],
+  'تختم الرحلة بأسئلة القيم والسعادة ومعنى الحياة، وتنظر إلى الطريق كله من قمته.':['You end the journey with the questions of values, happiness, and the meaning of life, looking at the whole road from its summit.','Vous terminez le parcours par les questions des valeurs, du bonheur et du sens de la vie, en regardant toute la route depuis son sommet.'],
+  'وصلت إلى اللقاء الأخير':['You have reached the final meeting','Vous êtes arrivé au dernier rendez-vous'],
+  'اختر يوم الرحلة من 1 إلى 303':['Choose the journey day from 1 to 303','Choisissez le jour du parcours, de 1 à 303'],
+  'مقالة هذا اليوم':['This Day’s Article','L’article de ce jour'],
+  'إيقاع الأسبوع':['The Rhythm of the Week','Le rythme de la semaine'],
+  'دروس صغيرة طوال الأسبوع، والسبت هو اللقاء الكبير: مراجعة وتطبيق وحوار حول مقالة الأسبوع.':['Small lessons throughout the week, and Saturday is the big meeting: review, application, and dialogue around the week’s article.','De petites leçons toute la semaine, et le samedi est le grand rendez-vous : révision, application et dialogue autour de l’article de la semaine.'],
+  'الأحد':['Sunday','Dimanche'],
+  'الاثنين':['Monday','Lundi'],
+  'الثلاثاء':['Tuesday','Mardi'],
+  'الأربعاء':['Wednesday','Mercredi'],
+  'الخميس':['Thursday','Jeudi'],
+  'الجمعة':['Friday','Vendredi'],
+  'درس اليوم':['Today’s lesson','Leçon du jour'],
+  'تأمل ومراجعة':['Reflection and review','Réflexion et révision'],
+  'اللقاء الكبير: فيديو الأسبوع وحوار حوله':['The big meeting: the week’s video and a dialogue around it','Le grand rendez-vous : la vidéo de la semaine et un dialogue autour'],
+  'صاحب السلسلة وكاتب مقالاتها، الذي جمع خبرة الحياة في 300 مقالة قصيرة، لكل لقاء درسه وعبرته.':['The author of the series and writer of its articles, who gathered life experience into 300 short articles, each meeting with its lesson and moral.','L’auteur de la série et de ses articles, qui a rassemblé l’expérience de vie en 300 courts articles, chaque rendez-vous avec sa leçon et sa morale.'],
+  'مؤلف سلسلة «لقاء السبت بس مش كل سبت» في التنمية البشرية وخبرات الحياة. كتب مقالات السلسلة الـ300 وجمعها في ثلاثة كتب، 100 مقالة في كل كتاب، ولكل مقالة لوحتها الفنية وملفها الصوتي وفيديوها، لتكون رفقة يومية للقارئ لا كتابًا يُقرأ مرة ويُنسى.':['Author of the “Liqaa Al-Sabt, But Not Every Saturday” series on self-development and life experience. He wrote the series’ 300 articles and gathered them into three books, 100 articles in each book, and every article has its artwork, audio file, and video, to be a daily companion for the reader, not a book read once and forgotten.','Auteur de la série « Liqaa Al-Sabt, mais pas chaque samedi » sur le développement personnel et l’expérience de vie. Il a écrit les 300 articles de la série et les a réunis en trois livres, 100 articles dans chaque livre, et chaque article a son illustration, son fichier audio et sa vidéo, pour être un compagnon quotidien du lecteur, pas un livre lu une fois puis oublié.'],
+  'تتناول مقالاته النفس والعلاقات والأسرة والتربية والعمل والنجاح والمال والوقت والعادات والفشل والأزمات والتواصل والقيم والسعادة ومعنى الحياة، بلغة قريبة من القارئ العادي، ودرس واحد واضح في كل لقاء.':['His articles cover the self, relationships, family, parenting, work, success, money, time, habits, failure, crises, communication, values, happiness, and the meaning of life, in language close to the ordinary reader, with one clear lesson in every meeting.','Ses articles traitent du soi, des relations, de la famille, de l’éducation, du travail, de la réussite, de l’argent, du temps, des habitudes, de l’échec, des crises, de la communication, des valeurs, du bonheur et du sens de la vie, dans une langue proche du lecteur ordinaire, avec une leçon claire à chaque rendez-vous.'],
+  'تنمية بشرية وخبرات حياة':['Self-development & life experience','Développement personnel et expérience de vie'],
+  '«مقالة كل يوم، ولقاء كل سبت، وتغيير يتراكم على مهل.»':['“One article a day, one meeting every Saturday, and change that builds up gently.”','« Un article par jour, un rendez-vous chaque samedi, et un changement qui s’accumule en douceur. »'],
+  'روح السلسلة':['The spirit of the series','L’esprit de la série'],
+  'اقرأ المقالات':['Read the Articles','Lire les articles'],
+  'تواصل معنا':['Contact Us','Contactez-nous'],
+  'تابع سلسلة «لقاء السبت بس مش كل سبت» على قناة يوتيوب «لقاء السبت» وبودكاست Spotify، وابدأ من المقالات أو تعرّف على الأستاذ محمد زكي ومحاور السلسلة العشرة.':['Follow the “Liqaa Al-Sabt, But Not Every Saturday” series on the “Liqaa Al-Sabt” YouTube channel and the Spotify podcast, and start from the articles or get to know Mohamed Zaki and the series’ ten axes.','Suivez la série « Liqaa Al-Sabt, mais pas chaque samedi » sur la chaîne YouTube « Liqaa Al-Sabt » et le podcast Spotify, et commencez par les articles ou découvrez Mohamed Zaki et les dix axes de la série.'],
+  'قناة يوتيوب':['YouTube Channel','Chaîne YouTube'],
+  'بودكاست Spotify':['Spotify Podcast','Podcast Spotify'],
+  'محمد زكي':['Mohamed Zaki','Mohamed Zaki'],
+  'لقاء السبت بس مش كل سبت':['Liqaa Al-Sabt, But Not Every Saturday','Liqaa Al-Sabt, mais pas chaque samedi'],
+  'سلسلة في التنمية البشرية وخبرات الحياة: 3 كتب، 300 مقالة (100 مقالة في كل كتاب)، و303 ملفات صوتية و303 فيديوهات، ولكل مقالة لوحتها الفنية ودرسها وعبرتها. مقالة كل يوم، ولقاء كل سبت.':['A series on self-development and life experience: 3 books, 300 articles (100 articles in each book), 303 audio files and 303 videos, and every article has its artwork, lesson, and moral. One article a day, and one meeting every Saturday.','Une série sur le développement personnel et l’expérience de vie : 3 livres, 300 articles (100 articles dans chaque livre), 303 fichiers audio et 303 vidéos, et chaque article a son illustration, sa leçon et sa morale. Un article par jour, et un rendez-vous chaque samedi.'],
+  'يوتيوب':['YouTube','YouTube'],
+  'عودة إلى المقالات':['Back to the Articles','Retour aux articles'],
+  'إغلاق المقالة':['Close the article','Fermer l’article'],
+  'اللوحة الفنية للمقالة':['The article’s artwork','L’illustration de l’article'],
+  'اسمع المقالة':['Listen to the Article','Écouter l’article'],
+  'درس المقالة':['The Article’s Lesson','La leçon de l’article'],
+  'ما الذي ستفعله غدًا بشكل مختلف؟':['What will you do differently tomorrow?','Que ferez-vous différemment demain ?'],
+  'شاهد المقالة':['Watch the Article','Regarder l’article'],
+  'لا مقالة سابقة':['No previous article','Aucun article précédent'],
+  'لا مقالة تالية':['No next article','Aucun article suivant'],
+  'مقالات من نفس المحور':['Articles from the Same Axis','Articles du même axe'],
+  'بحث في الموقع':['Search the Site','Rechercher sur le site'],
+  'إغلاق البحث':['Close search','Fermer la recherche'],
+  'ابحث عن قسم أو محور أو موقف أو كتاب…':['Search for a section, axis, situation, or book…','Recherchez une rubrique, un axe, une situation ou un livre…'],
+  'بحث عام في الموقع':['General site search','Recherche générale sur le site'],
+  'موعد أسبوعي مع نفسك: 3 كتب و300 مقالة':['A weekly appointment with yourself: 3 books and 300 articles','Un rendez-vous hebdomadaire avec vous-même : 3 livres et 300 articles'],
+  'فهرس المقالات: بحث وتصنيف بالمحور والكتاب والصيغة':['The articles index: search and filter by axis, book, and format','L’index des articles : recherche et filtres par axe, livre et format'],
+  '100 مقالة في كل كتاب':['100 articles in each book','100 articles dans chaque livre'],
+  'عشرة محاور تغطي جوانب الحياة':['Ten axes covering the sides of life','Dix axes couvrant les aspects de la vie'],
+  'اختر موقفك وسندلّك على نقطة البداية':['Choose your situation and we will point you to a starting point','Choisissez votre situation et nous vous indiquerons un point de départ'],
+  'درس واحد كل صباح ولقاء كل سبت':['One lesson every morning and a meeting every Saturday','Une leçon chaque matin et un rendez-vous chaque samedi'],
+  'صيغ المقالة':['Article Formats','Formats de l’article'],
+  'مقالة ولوحة فنية وصوت وفيديو لكل مقالة':['An article, artwork, audio, and video for every article','Un article, une illustration, un audio et une vidéo pour chaque article'],
+  'تواصل وقنوات':['Contact & Channels','Contact et chaînes'],
+  'قناة يوتيوب وبودكاست Spotify':['YouTube channel and Spotify podcast','Chaîne YouTube et podcast Spotify'],
+  'قناة يوتيوب «لقاء السبت»':['The “Liqaa Al-Sabt” YouTube Channel','La chaîne YouTube « Liqaa Al-Sabt »'],
+  '@liqaelsabt على يوتيوب':['@liqaelsabt on YouTube','@liqaelsabt sur YouTube'],
+  '«لقاء السبت بس مش كل سبت» للصوتيات':['“Liqaa Al-Sabt, But Not Every Saturday” for audio','« Liqaa Al-Sabt, mais pas chaque samedi » pour l’audio'],
+  'قسم':['Section','Rubrique'],
+  'كتاب':['Book','Livre'],
+  'محور':['Axis','Axe'],
+  'موقف':['Situation','Situation'],
+  'قناة':['Channel','Chaîne'],
+  'لا نتائج مطابقة لبحثك. جرّب كلمة أخرى مثل: مقالات، محاور، يوتيوب.':['No results matching your search. Try another word such as: articles, axes, YouTube.','Aucun résultat correspondant à votre recherche. Essayez un autre mot comme : articles, axes, YouTube.'],
+  'اسأل لقاء السبت':['Ask Liqaa Al-Sabt','Demander à Liqaa Al-Sabt'],
+  'إغلاق المساعد':['Close the assistant','Fermer l’assistant'],
+  'أجيبك عن السلسلة وكتبها ومقالاتها وقنواتها مما هو منشور في الموقع، وأحيلك إلى صفحة التواصل فيما لا أعرفه.':['I answer you about the series, its books, articles, and channels from what is published on the site, and I refer you to the contact page for what I don’t know.','Je vous réponds sur la série, ses livres, ses articles et ses chaînes à partir de ce qui est publié sur le site, et je vous renvoie à la page de contact pour ce que je ne sais pas.'],
+  'اكتب سؤالك… مثال: كم عدد المقالات؟':['Write your question… e.g.: How many articles are there?','Écrivez votre question… ex. : Combien y a-t-il d’articles ?'],
+  'سؤالك للمساعد':['Your question for the assistant','Votre question pour l’assistant'],
+  'اسأل':['Ask','Demander'],
+  'ما هي سلسلة لقاء السبت؟':['What is the Liqaa Al-Sabt series?','Qu’est-ce que la série Liqaa Al-Sabt ?'],
+  '«لقاء السبت بس مش كل سبت» سلسلة الأستاذ محمد زكي في التنمية البشرية وخبرات الحياة: 3 كتب و300 مقالة (100 مقالة في كل كتاب)، و303 ملفات صوتية و303 فيديوهات، ولكل مقالة لوحتها الفنية ودرسها وعبرتها.':['“Liqaa Al-Sabt, But Not Every Saturday” is Mohamed Zaki’s series on self-development and life experience: 3 books and 300 articles (100 articles in each book), 303 audio files and 303 videos, and every article has its artwork, lesson, and moral.','« Liqaa Al-Sabt, mais pas chaque samedi » est la série de Mohamed Zaki sur le développement personnel et l’expérience de vie : 3 livres et 300 articles (100 articles dans chaque livre), 303 fichiers audio et 303 vidéos, et chaque article a son illustration, sa leçon et sa morale.'],
+  'صفحة عن السلسلة':['About the Series page','Page À propos de la série'],
+  'كم عدد المقالات والكتب؟':['How many articles and books are there?','Combien y a-t-il d’articles et de livres ?'],
+  'المقالات 300 مقالة في 3 كتب، 100 مقالة في كل كتاب. أما الفيديوهات فهي 303 فيديوهات، والملفات الصوتية 303 ملفات صوتية.':['There are 300 articles in 3 books, 100 articles in each book. As for videos, there are 303 videos, and 303 audio files.','Il y a 300 articles en 3 livres, 100 articles dans chaque livre. Quant aux vidéos, il y en a 303, et 303 fichiers audio.'],
+  'صفحة الكتب الثلاثة':['The Three Books page','Page des trois livres'],
+  'أين أقرأ المقالات؟':['Where do I read the articles?','Où puis-je lire les articles ?'],
+  'من صفحة المقالات: ابحث بالعنوان أو صفِّ بالمحور والكتاب والصيغة المتاحة. المقالات تُضاف إلى الفهرس تباعًا، وكل مقالة تفتح بلوحتها وصوتها ونصها وفيديوها.':['From the Articles page: search by title or filter by axis, book, and available format. Articles are being added to the index one after another, and each article opens with its artwork, audio, text, and video.','Depuis la page des articles : recherchez par titre ou filtrez par axe, livre et format disponible. Les articles sont ajoutés à l’index les uns après les autres, et chaque article s’ouvre avec son illustration, son audio, son texte et sa vidéo.'],
+  'صفحة المقالات':['Articles page','Page des articles'],
+  'ما هي محاور السلسلة؟':['What are the series axes?','Quels sont les axes de la série ?'],
+  'عشرة محاور: النفس، العلاقات، الأسرة والتربية، العمل والنجاح، المال، الوقت والعادات، الفشل والأزمات، التواصل، القيم، والسعادة ومعنى الحياة.':['Ten axes: the Self, Relationships, Family & Parenting, Work & Success, Money, Time & Habits, Failure & Crises, Communication, Values, and Happiness & the Meaning of Life.','Dix axes : le soi, les relations, la famille et l’éducation, le travail et la réussite, l’argent, le temps et les habitudes, l’échec et les crises, la communication, les valeurs, et le bonheur et le sens de la vie.'],
+  'المحاور العشرة':['The Ten Axes','Les dix axes'],
+  'لا أعرف من أين أبدأ':['I don’t know where to start','Je ne sais pas par où commencer'],
+  'ادخل بنك المواقف واختر الموقف الأقرب لحالك اليوم، وسندلّك على المحور الذي تبدأ منه وخطوتك الأولى.':['Enter the Situation Bank and choose the situation closest to your life today, and we will point you to the axis to start from and your first step.','Entrez dans la banque de situations et choisissez la situation la plus proche de votre vie aujourd’hui, et nous vous indiquerons l’axe par lequel commencer et votre premier pas.'],
+  'ما هي رحلة 303 يوم؟':['What is the 303-Day Journey?','Qu’est-ce que le parcours de 303 jours ?'],
+  'درس واحد كل صباح ولقاء كبير كل سبت، تعبر به السلسلة في 303 أيام. حرّك مؤشر الرحلة لترى مرحلتك، وسجّل قارئاً جديداً لحفظ تقدّمك على جهازك.':['One lesson every morning and a big meeting every Saturday, crossing the series in 303 days. Move the journey slider to see your stage, and register as a new reader to save your progress on your device.','Une leçon chaque matin et un grand rendez-vous chaque samedi, pour traverser la série en 303 jours. Déplacez le curseur du parcours pour voir votre étape, et inscrivez-vous comme nouveau lecteur pour garder votre progression sur votre appareil.'],
+  'صفحة الرحلة':['Journey page','Page du parcours'],
+  'من هو الأستاذ محمد زكي؟':['Who is Mohamed Zaki?','Qui est Mohamed Zaki ?'],
+  'الأستاذ محمد زكي هو صاحب السلسلة وكاتب مقالاتها الـ300، جمعها في ثلاثة كتب لتكون رفقة يومية للقارئ.':['Mohamed Zaki is the author of the series and writer of its 300 articles, which he gathered into three books to be a daily companion for the reader.','Mohamed Zaki est l’auteur de la série et de ses 300 articles, qu’il a réunis en trois livres pour être un compagnon quotidien du lecteur.'],
+  'صفحة عن الأستاذ':['About the Author page','Page À propos de l’auteur'],
+  'أين القنوات الصوتية والمرئية؟':['Where are the audio and video channels?','Où sont les chaînes audio et vidéo ?'],
+  'قناة يوتيوب «لقاء السبت» @liqaelsabt جاهزة لبدء النشر، وبودكاست Spotify «لقاء السبت بس مش كل سبت» للصوتيات. تجد روابطهما في صفحة القنوات والتواصل.':['The “Liqaa Al-Sabt” YouTube channel @liqaelsabt is ready to start publishing, and the Spotify podcast “Liqaa Al-Sabt, But Not Every Saturday” is for the audio editions. You will find their links on the Channels & Contact page.','La chaîne YouTube « Liqaa Al-Sabt » @liqaelsabt est prête à commencer ses publications, et le podcast Spotify « Liqaa Al-Sabt, mais pas chaque samedi » est pour les versions audio. Vous trouverez leurs liens sur la page Chaînes et contact.'],
+  'هل حساب القارئ مركزي؟':['Is the reader account central?','Le compte lecteur est-il central ?'],
+  'حساب القارئ وتقدّمه محفوظان على هذا الجهاز فقط حتى ربط قاعدة بيانات الموقع، فلا تسجيل مركزياً ولا شهادات حتى ذلك الحين.':['The reader account and progress are saved on this device only until the site database is connected, so there is no central registration and no certificates until then.','Le compte lecteur et sa progression sont enregistrés sur cet appareil uniquement jusqu’à la connexion de la base de données du site ; il n’y a donc ni inscription centrale ni certificats d’ici là.'],
+  'هذا السؤال خارج ما أعرفه من محتوى الموقع المنشور، فلا أخترع إجابة. تفضّل إلى صفحة القنوات والتواصل، أو جرّب سؤالاً عن السلسلة أو الكتب أو المقالات أو القنوات.':['This question is outside what I know from the site’s published content, so I won’t invent an answer. Please go to the Channels & Contact page, or try a question about the series, books, articles, or channels.','Cette question dépasse ce que je sais du contenu publié du site, je n’inventerai donc pas de réponse. Rendez-vous sur la page Chaînes et contact, ou essayez une question sur la série, les livres, les articles ou les chaînes.'],
+  'صفحة القنوات والتواصل':['Channels & Contact page','Page Chaînes et contact'],
+  'افتح الصفحة':['Open the page','Ouvrir la page'],
+  'تكبير':['Enlarge','Agrandir'],
+  'تصغير':['Reduce','Réduire'],
+  'إعادة':['Reset','Réinitialiser'],
+  'أ+':['A+','A+'],
+  'أدوات حجم الخط':['Font size tools','Outils de taille de police'],
+  'تكبير خط الصفحة':['Enlarge the page font','Agrandir la police de la page'],
+  'حجم الخط الحالي':['Current font size','Taille de police actuelle'],
+  'تصغير خط الصفحة':['Reduce the page font','Réduire la police de la page'],
+  'إعادة حجم الخط إلى الحجم الأصلي':['Reset the font size to the original size','Rétablir la taille de police d’origine'],
+  'إعادة الحجم':['Reset size','Rétablir la taille'],
+  'إغلاق شريط أدوات حجم الخط':['Close the font size toolbar','Fermer la barre d’outils de taille de police'],
+  'فتح أدوات حجم الخط':['Open the font size tools','Ouvrir les outils de taille de police'],
+  'إغلاق أدوات حجم الخط':['Close the font size tools','Fermer les outils de taille de police'],
+  'حجم الخط':['Font size','Taille de police'],
+  'محمد زكي | لقاء السبت بس مش كل سبت':['Mohamed Zaki | Liqaa Al-Sabt, But Not Every Saturday','Mohamed Zaki | Liqaa Al-Sabt, mais pas chaque samedi']
   };
+  var lang='ar';
+  function idx(l){return l==='fr'?1:0;}
+  var PATTERNS=[
+    [/^اليوم (\d+) من 303$/,function(m,l){return l==='fr'?'Jour '+m[1]+' sur 303':'Day '+m[1]+' of 303';}],
+    [/^اليوم (\d+) · محور (.+)$/,function(m,l){return l==='fr'?'Jour '+m[1]+' · axe : '+trCore(m[2],l):'Day '+m[1]+' · '+trCore(m[2],l)+' axis';}],
+    [/^اليوم (\d+)$/,function(m,l){return l==='fr'?'Jour '+m[1]:'Day '+m[1];}],
+    [/^تبقّى (\d+) يوم على نهاية الرحلة$/,function(m,l){return l==='fr'?'Plus que '+m[1]+' jours avant la fin du parcours':m[1]+' days remaining until the end of the journey';}],
+    [/^تبقّى (\d+) يوم$/,function(m,l){return l==='fr'?'Plus que '+m[1]+' jours':m[1]+' days remaining';}],
+    [/^مقالات محور (.+) \((\d+)\)$/,function(m,l){return l==='fr'?'Articles — axe : '+trCore(m[1],l)+' ('+m[2]+')':trCore(m[1],l)+' Axis Articles ('+m[2]+')';}],
+    [/^كل مقالات محور (.+)$/,function(m,l){return l==='fr'?'Tous les articles — axe : '+trCore(m[1],l):'All articles in the '+trCore(m[1],l)+' axis';}],
+    [/^مقالات محور (.+)$/,function(m,l){return l==='fr'?'Articles — axe : '+trCore(m[1],l):trCore(m[1],l)+' Axis Articles';}],
+    [/^ابدأ من محور (.+)\.$/,function(m,l){return l==='fr'?'Commencez par l’axe : '+trCore(m[1],l)+'.':'Start with the '+trCore(m[1],l)+' axis.';}],
+    [/^ابدأ من محور (.+)$/,function(m,l){return l==='fr'?'Commencez par l’axe : '+trCore(m[1],l):'Start with the '+trCore(m[1],l)+' axis';}],
+    [/^محور (.+)$/,function(m,l){return l==='fr'?'Axe : '+trCore(m[1],l):trCore(m[1],l)+' Axis';}],
+    [/^عرض (\d+) من (\d+) مقالة مطابقة لبحثك\.$/,function(m,l){return l==='fr'?'Affichage de '+m[1]+' articles correspondant à votre recherche sur '+m[2]+'.':'Showing '+m[1]+' of '+m[2]+' articles matching your search.';}],
+    [/^عرض (\d+) من (\d+) مقالة منشورة\.$/,function(m,l){return l==='fr'?'Affichage de '+m[1]+' articles publiés sur '+m[2]+'.':'Showing '+m[1]+' of '+m[2]+' published articles.';}],
+    [/^المقالة السابقة: (.+)$/,function(m,l){return l==='fr'?'Article précédent : '+trCore(m[1],l):'Previous article: '+trCore(m[1],l);}],
+    [/^المقالة التالية: (.+)$/,function(m,l){return l==='fr'?'Article suivant : '+trCore(m[1],l):'Next article: '+trCore(m[1],l);}],
+    [/^افتح مقالة (.+)$/,function(m,l){return l==='fr'?'Ouvrir l’article « '+trCore(m[1],l)+' »':'Open the article “'+trCore(m[1],l)+'”';}],
+    [/^اللوحة الفنية لمقالة (.+)$/,function(m,l){return l==='fr'?'Illustration de l’article « '+trCore(m[1],l)+' »':'Artwork for the article “'+trCore(m[1],l)+'”';}],
+    [/^تشغيل فيديو مقالة (.+)$/,function(m,l){return l==='fr'?'Lire la vidéo de l’article « '+trCore(m[1],l)+' »':'Play the video of the article “'+trCore(m[1],l)+'”';}],
+    [/^فيديو مقالة (.+)$/,function(m,l){return l==='fr'?'Vidéo de l’article « '+trCore(m[1],l)+' »':'Video of the article “'+trCore(m[1],l)+'”';}],
+    [/^(.+) \| لقاء السبت$/,function(m,l){return trCore(m[1],l)+' | Liqaa Al-Sabt';}]
+  ];
+  function trCore(s,l){
+    l=l||lang;
+    if(l==='ar'||!s)return s;
+    var e=D[s];
+    if(e)return e[idx(l)];
+    for(var i=0;i<PATTERNS.length;i++){
+      var m=s.match(PATTERNS[i][0]);
+      if(m)return PATTERNS[i][1](m,l);
+    }
+    return s;
+  }
+  window.LQ_T=function(s){return trCore(s,lang);};
+  window.LQ_T_ALL=function(s){return trCore(s,'en')+' '+trCore(s,'fr');};
+  window.LQ_LANG=function(){return lang;};
+
+  /* Same Arabic word, different sense by place: the book logo keeps the
+     brand name, the stats row counts in the plural. */
+  function contextTr(node,key,l){
+    var p=node.parentElement;
+    if(!p||!p.closest)return null;
+    if(p.closest('.site-logo')){
+      /* the two book pages read right-to-left in Arabic, left-to-right here */
+      if(key==='لقاء')return 'Al-Sabt';
+      if(key==='السبت')return 'Liqaa';
+    }
+    if(p.closest('.stat')){
+      var plural={'مقالة':['Articles','Articles'],'لوحة فنية':['Artworks','Illustrations'],
+        'ملف صوتي':['Audio files','Fichiers audio'],'فيديو':['Videos','Vidéos']};
+      if(plural[key])return plural[key][idx(l)];
+    }
+    return null;
+  }
+
+  var textState=new WeakMap(),attrState=new WeakMap();
+  function processText(node){
+    var cur=node.nodeValue;
+    if(!cur||!cur.trim())return;
+    var st=textState.get(node),orig;
+    if(!st)orig=cur;
+    else if(cur===st.last)orig=st.orig;
+    else orig=cur;
+    var m=orig.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    var key=m[2].replace(/\s+/g,' ');
+    var out=orig;
+    if(lang!=='ar'){
+      var t=contextTr(node,key,lang)||trCore(key,lang);
+      if(t!==key)out=m[1]+t+m[3];
+    }
+    textState.set(node,{orig:orig,last:out});
+    if(cur!==out)node.nodeValue=out;
+  }
+  var ATTRS=['aria-label','placeholder','title','alt'];
+  function processAttr(el,attr){
+    var cur=el.getAttribute(attr);
+    if(cur==null||!cur.trim())return;
+    var all=attrState.get(el)||{},st=all[attr],orig;
+    if(!st)orig=cur;
+    else if(cur===st.last)orig=st.orig;
+    else orig=cur;
+    var key=orig.replace(/\s+/g,' ').trim();
+    var out=orig;
+    if(lang!=='ar'){
+      var t=trCore(key,lang);
+      if(t!==key)out=t;
+    }
+    all[attr]={orig:orig,last:out};
+    attrState.set(el,all);
+    if(cur!==out)el.setAttribute(attr,out);
+  }
+  function processRoot(root){
+    if(!root)return;
+    if(root.nodeType===3){processText(root);return;}
+    if(root.nodeType!==1)return;
+    var tag=root.tagName;
+    if(tag==='SCRIPT'||tag==='STYLE')return;
+    var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+      acceptNode:function(n){
+        var p=n.parentElement;
+        if(!p)return NodeFilter.FILTER_REJECT;
+        var t=p.tagName;
+        return (t==='SCRIPT'||t==='STYLE')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;
+      }});
+    var nodes=[];
+    while(walker.nextNode())nodes.push(walker.currentNode);
+    for(var i=0;i<nodes.length;i++)processText(nodes[i]);
+    var sel='[aria-label],[placeholder],[title],[alt]';
+    var els=[];
+    if(root.matches&&root.matches(sel))els.push(root);
+    if(root.querySelectorAll){
+      var found=root.querySelectorAll(sel);
+      for(var j=0;j<found.length;j++)els.push(found[j]);
+    }
+    for(var k=0;k<els.length;k++)
+      for(var a=0;a<ATTRS.length;a++)
+        if(els[k].hasAttribute(ATTRS[a]))processAttr(els[k],ATTRS[a]);
+  }
+
+  var META={
+    ar:{desc:'«لقاء السبت بس مش كل سبت» للأستاذ محمد زكي: سلسلة في التنمية البشرية وخبرات الحياة، 3 كتب و300 مقالة (100 مقالة في كل كتاب)، و303 ملفات صوتية و303 فيديوهات، ولكل مقالة لوحتها الفنية ودرسها وعبرتها.',
+        ogt:'محمد زكي | لقاء السبت بس مش كل سبت',
+        ogd:'300 مقالة من خبرة الحياة، تُقرأ وتُسمع وتُشاهد، ولكل مقالة درسها وعبرتها.'},
+    en:{desc:'“Liqaa Al-Sabt, But Not Every Saturday” by Mohamed Zaki: a series on self-development and life experience, 3 books and 300 articles (100 articles in each book), 303 audio files and 303 videos, and every article has its artwork, lesson, and moral.',
+        ogt:'Mohamed Zaki | Liqaa Al-Sabt, But Not Every Saturday',
+        ogd:'300 articles from life experience, to read, hear, and watch, each with its lesson and moral.'},
+    fr:{desc:'« Liqaa Al-Sabt, mais pas chaque samedi » de Mohamed Zaki : une série sur le développement personnel et l’expérience de vie, 3 livres et 300 articles (100 articles dans chaque livre), 303 fichiers audio et 303 vidéos, et chaque article a son illustration, sa leçon et sa morale.',
+        ogt:'Mohamed Zaki | Liqaa Al-Sabt, mais pas chaque samedi',
+        ogd:'300 articles tirés de l’expérience de vie, à lire, à écouter et à regarder, chacun avec sa leçon et sa morale.'}
+  };
+  function setMeta(){
+    var m=META[lang]||META.ar;
+    var d=document.querySelector('meta[name="description"]');
+    if(d)d.setAttribute('content',m.desc);
+    var t=document.querySelector('meta[property="og:title"]');
+    if(t)t.setAttribute('content',m.ogt);
+    var g=document.querySelector('meta[property="og:description"]');
+    if(g)g.setAttribute('content',m.ogd);
+  }
+
   var sel=document.getElementById('langSelect'),note=document.getElementById('langNote');
   if(!sel)return;
-  function apply(lang){
-    var d=T[lang]||T.ar;
-    var els=document.querySelectorAll('[data-i18n]');
-    for(var i=0;i<els.length;i++){
-      var k=els[i].getAttribute('data-i18n');
-      if(d[k])els[i].textContent=d[k];
-    }
+  function apply(next){
+    lang=(next==='en'||next==='fr')?next:'ar';
     document.documentElement.lang=lang;
-    if(note){note.textContent=d.note;note.hidden=!d.note;}
+    document.documentElement.dir=(lang==='ar')?'rtl':'ltr';
+    sel.value=lang;
+    if(note){note.textContent='';note.hidden=true;}
+    setMeta();
+    processRoot(document.documentElement);
     try{window.localStorage.setItem('lq-lang',lang);}catch(e){}
+    /* ticker width changes with the language: let it re-measure its speed */
+    window.dispatchEvent(new Event('resize'));
   }
+  var observer=new MutationObserver(function(mutations){
+    for(var i=0;i<mutations.length;i++){
+      var mu=mutations[i];
+      if(mu.type==='characterData')processText(mu.target);
+      else if(mu.type==='attributes')processAttr(mu.target,mu.attributeName);
+      else if(mu.type==='childList'){
+        for(var j=0;j<mu.addedNodes.length;j++)processRoot(mu.addedNodes[j]);
+      }
+    }
+  });
+  observer.observe(document.documentElement,{
+    childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS
+  });
   sel.addEventListener('change',function(){apply(sel.value);});
   var saved='ar';
   try{saved=window.localStorage.getItem('lq-lang')||'ar';}catch(e){}
-  if(T[saved]&&saved!=='ar'){sel.value=saved;apply(saved);}
+  apply(saved);
 })();
 
 /* Identity card: local reader account / guest, journey progress saved on device */
@@ -1939,7 +2448,7 @@ document.getElementById('jOpen').addEventListener('click',function(){
     if(!q)return;
     var best=null,bestScore=0;
     FAQ.forEach(function(item){
-      var hay=norm(item.q+' '+item.k+' '+item.a),score=0;
+      var hay=norm(item.q+' '+item.k+' '+item.a+' '+(window.LQ_T_ALL?window.LQ_T_ALL(item.q)+' '+window.LQ_T_ALL(item.a):'')),score=0;
       q.split(/\s+/).forEach(function(w){if(w.length>2&&hay.indexOf(w)>-1)score++;});
       if(score>bestScore){bestScore=score;best=item;}
     });
