@@ -1,0 +1,1 @@
+{"rules":{".read":false,".write":false,"articles":{".read":true,".write":"auth != null && auth.token.email === 'liqaelsabt@gmail.com'"},"site":{".read":true,".write":"auth != null && auth.token.email === 'liqaelsabt@gmail.com'"}}}

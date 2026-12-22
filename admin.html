@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة أدمن | لقاء السبت</title>
+<style>
+body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;background:#f7f3ea;color:#222;margin:0;padding:20px;text-align:right}
+main{max-width:820px;margin:auto;background:#fff;border:1px solid #e3d9c6;border-radius:14px;padding:22px}
+h1,h2{color:#14532d} label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbbfa5;border-radius:8px;font:inherit;text-align:right}
+button{background:#14532d;color:#fff;border:0;border-radius:8px;padding:11px 22px;font:inherit;cursor:pointer;margin-top:14px}
+button.secondary{background:#8a6d2f} .msg{margin:12px 0;color:#8a1f1f} .ok{color:#14532d}
+.article{border:1px solid #e3d9c6;border-radius:10px;padding:12px;margin:10px 0}
+[hidden]{display:none!important}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<main>
+<h1>لوحة أدمن «لقاء السبت»</h1>
+<p id="status" class="msg">جارٍ الاتصال بقاعدة البيانات…</p>
+
+<section id="loginBox">
+<h2>تسجيل دخول الأدمن</h2>
+<label for="email">البريد الإلكتروني</label>
+<input id="email" type="email" dir="ltr" autocomplete="username">
+<label for="password">كلمة المرور</label>
+<input id="password" type="password" dir="ltr" autocomplete="current-password">
+<button id="loginBtn" type="button">دخول</button>
+</section>
+
+<section id="panel" hidden>
+<button id="logoutBtn" class="secondary" type="button">تسجيل الخروج</button>
+<h2>إضافة مقالة</h2>
+<label for="title">عنوان المقالة</label><input id="title">
+<label for="book">الكتاب</label>
+<select id="book"><option>الكتاب الأول</option><option>الكتاب الثاني</option><option>الكتاب الثالث</option></select>
+<label for="axis">المحور</label><input id="axis" placeholder="مثال: النفس، العلاقات، العمل والنجاح">
+<label for="day">رقم اليوم في رحلة 303</label><input id="day" type="number" min="1" max="303">
+<label for="text">نص المقالة</label><textarea id="text" rows="8"></textarea>
+<label for="audioUrl">رابط الملف الصوتي (اختياري)</label><input id="audioUrl" dir="ltr">
+<label for="videoUrl">رابط الفيديو (اختياري)</label><input id="videoUrl" dir="ltr">
+<label for="boardUrl">رابط اللوحة (اختياري)</label><input id="boardUrl" dir="ltr">
+<button id="addBtn" type="button">حفظ المقالة</button>
+<h2>المقالات المحفوظة (<span id="count">0</span>)</h2>
+<div id="list"></div>
+</section>
+</main>
+<script>
+(function(){
+var status=document.getElementById('status');
+var cfg=window.LIQAA_FIREBASE_CONFIG||{};
+if(!cfg.apiKey||cfg.apiKey.indexOf('PLACEHOLDER')===0){
+  status.textContent='قاعدة البيانات لم تُربط بعد: إعدادات Firebase في firebase-config.js ما زالت قيماً مؤقتة، وتُستبدل بعد إنشاء مشروع Firebase بحساب liqaelsabt@gmail.com.';
+  return;
+}
+firebase.initializeApp(cfg);
+var auth=firebase.auth(), db=firebase.database();
+var loginBox=document.getElementById('loginBox'), panel=document.getElementById('panel');
+document.getElementById('email').value=window.LIQAA_ADMIN_EMAIL||'';
+auth.onAuthStateChanged(function(user){
+  var isAdmin=user&&user.email===window.LIQAA_ADMIN_EMAIL;
+  loginBox.hidden=!!isAdmin; panel.hidden=!isAdmin;
+  status.className='msg'+(isAdmin?' ok':'');
+  status.textContent=isAdmin?('مسجل الدخول كأدمن: '+user.email):(user?'هذا الحساب ليس حساب الأدمن.':'سجّل الدخول بحساب الأدمن لإدارة المقالات.');
+  if(isAdmin) loadArticles();
+});
+document.getElementById('loginBtn').onclick=function(){
+  auth.signInWithEmailAndPassword(document.getElementById('email').value.trim(),document.getElementById('password').value)
+    .catch(function(e){status.textContent='تعذر الدخول: '+e.message;});
+};
+document.getElementById('logoutBtn').onclick=function(){auth.signOut();};
+document.getElementById('addBtn').onclick=function(){
+  var title=document.getElementById('title').value.trim();
+  if(!title){status.textContent='اكتب عنوان المقالة أولاً.';return;}
+  var rec={title:title,book:document.getElementById('book').value,axis:document.getElementById('axis').value.trim(),
+    day:Number(document.getElementById('day').value)||null,text:document.getElementById('text').value.trim(),
+    audioUrl:document.getElementById('audioUrl').value.trim(),videoUrl:document.getElementById('videoUrl').value.trim(),
+    boardUrl:document.getElementById('boardUrl').value.trim(),createdAt:Date.now()};
+  db.ref('articles').push(rec).then(function(){
+    status.className='msg ok';status.textContent='حُفظت المقالة: '+title;
+    ['title','axis','day','text','audioUrl','videoUrl','boardUrl'].forEach(function(id){document.getElementById(id).value='';});
+    loadArticles();
+  }).catch(function(e){status.textContent='تعذر الحفظ: '+e.message;});
+};
+function loadArticles(){
+  db.ref('articles').once('value').then(function(snap){
+    var list=document.getElementById('list');list.innerHTML='';var n=0;
+    snap.forEach(function(child){n++;var a=child.val()||{};
+      var div=document.createElement('div');div.className='article';
+      var h=document.createElement('strong');h.textContent=a.title||'(بلا عنوان)';div.appendChild(h);
+      var p=document.createElement('p');p.textContent=[a.book,a.axis,a.day?('يوم '+a.day):''].filter(Boolean).join(' — ');div.appendChild(p);
+      var del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='حذف';
+      del.onclick=function(){if(confirm('حذف مقالة «'+(a.title||'')+'»؟'))db.ref('articles/'+child.key).remove().then(loadArticles);};
+      div.appendChild(del);list.appendChild(div);
+    });
+    document.getElementById('count').textContent=n;
+    if(!n)list.textContent='لا توجد مقالات محفوظة بعد.';
+  });
+}
+})();
+</script>
+</body>
+</html>
