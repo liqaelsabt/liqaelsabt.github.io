@@ -745,10 +745,126 @@ html[dir="ltr"] .lang-box select{direction:ltr}
   #assistantToggle span{display:none}
   #assistantToggle{padding:12px;border-radius:50%}
 }
+
+/* ===== identity gate: first screen before any site content ===== */
+body.gate-open{overflow:hidden}
+body.gate-open .skip-link,body.gate-open .ticker,body.gate-open .site-header,
+body.gate-open .menu-row,body.gate-open main,body.gate-open footer,
+body.gate-open #assistant,body.gate-open #zoom-tools,
+body.gate-open .search-overlay,body.gate-open .article-view{display:none!important}
+#identityGate{position:fixed;inset:0;z-index:90;overflow-y:auto;
+  background:radial-gradient(760px 460px at 85% -10%,rgba(224,154,60,.22),transparent 62%),
+             linear-gradient(160deg,#11463f 0%,#0e3b36 48%,#082a33 100%);
+  padding:26px 16px calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#identityGate[hidden]{display:none!important}
+.gate-in{max-width:980px;margin:0 auto}
+.gate-brand{display:flex;align-items:center;gap:16px;color:#f4fbf9;flex-wrap:wrap;
+  border:1.5px solid rgba(242,192,120,.55);border-radius:22px;padding:12px 22px;
+  background:rgba(255,255,255,.05);margin-bottom:18px}
+.gate-brand .site-logo{width:84px;height:84px}
+.gate-brand .site-logo svg{width:74px;height:50px}
+.gate-brand .site-name{flex:1 1 260px;min-width:0}
+.gate-lang{margin-inline-start:auto}
+#identityGate .identity{margin-top:0;box-shadow:var(--shadow)}
+#identityGate .identity-grid{grid-template-columns:repeat(2,1fr)}
+.opt-google{background:#ffffff}
+@media (prefers-color-scheme:dark){.opt-google{background:#f4f6f8;color:#10262b}
+  .opt-google span{color:#41595f}}
+.opt-google .id-ico{background:#fff;border:1.5px solid #d7dee3}
+.opt-google .id-ico svg{width:36px;height:36px;stroke:none}
+.google-msg{max-width:640px;margin:18px auto 0;background:#fdf0ec;border:1.5px solid #d98a6a;
+  color:#7a2d12;border-radius:16px;padding:14px 20px;font-weight:700;text-align:center}
+.google-msg[hidden]{display:none}
+.header-identity{display:inline-flex;align-items:center;gap:10px;border:1.5px solid rgba(242,192,120,.6);
+  border-radius:14px;padding:5px 8px 5px 16px;background:rgba(8,42,51,.55);min-height:46px;font-weight:700}
+html[dir="ltr"] .header-identity{padding:5px 16px 5px 8px}
+.header-identity[hidden]{display:none}
+.header-identity b{color:#f2c078}
+.header-identity button{background:#e09a3c;color:#241503;border:0;border-radius:10px;
+  padding:7px 14px;font-weight:800;min-height:38px}
+@media (max-width:820px){#identityGate .identity-grid{grid-template-columns:1fr}}
+@media (max-width:620px){
+  #identityGate{padding:14px 10px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .gate-brand{padding:10px 14px;gap:12px}
+  .gate-brand .site-logo{width:72px;height:72px}
+  .gate-brand .site-logo svg{width:64px;height:43px}
+  .gate-lang{margin-inline-start:0;width:100%}
+  .gate-lang select{flex:1}
+  .header-identity{width:100%;justify-content:space-between}
+}
 </style>
 </head>
-<body data-page="home">
+<body data-page="home" class="gate-open">
+<noscript><style>body.gate-open{overflow:auto}body.gate-open .ticker,body.gate-open .site-header,body.gate-open .menu-row,body.gate-open main,body.gate-open footer{display:block!important}#identityGate{display:none!important}</style></noscript>
 <a class="skip-link" href="#pages">تخطَّ إلى المحتوى</a>
+
+<div id="identityGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-in">
+    <div class="gate-brand">
+      <span class="site-logo" aria-hidden="true">
+        <svg viewBox="0 0 96 64"><path d="M48 14C40 8.5 28 6.5 14 7.5v42c14-1 26 1 34 6.5C56 50.5 68 48.5 82 49.5v-42C68 6.5 56 8.5 48 14z" fill="none" stroke="#f2c078" stroke-width="3" stroke-linejoin="round"/><path d="M48 14v42" stroke="#f2c078" stroke-width="3"/><text x="65" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">لقاء</text><text x="31" y="33" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">السبت</text></svg>
+      </span>
+      <span class="site-name"><b>لقاء السبت</b><small>بس مش كل سبت ◆ سلسلة الأستاذ محمد زكي في التنمية البشرية وخبرات الحياة</small></span>
+      <label class="lang-box gate-lang"><span>اللغة</span>
+        <select id="gateLangSelect" aria-label="لغة واجهة الموقع">
+          <option value="ar" selected>العربية</option>
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+    </div>
+    <div class="identity" id="identityCard">
+      <div class="identity-head">
+        <span class="identity-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></span>
+        <h2 id="gateTitle" data-i18n="id_title" tabindex="-1">حدّد هويتك</h2>
+        <p data-i18n="id_sub">هل تسجّل قارئاً جديداً لحفظ تقدّمك في رحلة 303 يوم، أم تدخل بحسابك، أم تتصفّح كضيف؟</p>
+      </div>
+      <div class="identity-status" id="identityStatus" hidden></div>
+      <div class="identity-grid" id="identityGrid">
+        <button type="button" class="id-option opt-register" id="optRegister" aria-expanded="false" aria-controls="registerPanel">
+          <span class="id-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2.5 21c1.3-3.2 4-4.7 7.5-4.7 1.4 0 2.7.25 3.8.8M18 15v6M15 18h6"/></svg></span>
+          <b data-i18n="id_register">تسجيل قارئ جديد</b>
+          <span data-i18n="id_register_d">احفظ تقدّمك في رحلة 303 يوم على هذا الجهاز.</span>
+        </button>
+        <button type="button" class="id-option opt-login" id="optLogin" aria-expanded="false" aria-controls="loginPanel">
+          <span class="id-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+          <b data-i18n="id_login">دخول قارئ مسجل</b>
+          <span data-i18n="id_login_d">ادخل ببريدك وكلمة مرورك المحفوظين هنا.</span>
+        </button>
+        <button type="button" class="id-option opt-guest" id="optGuest">
+          <span class="id-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
+          <b data-i18n="id_guest">الدخول كضيف</b>
+          <span data-i18n="id_guest_d">تصفّح السلسلة فوراً بلا حساب.</span>
+        </button>
+        <button type="button" class="id-option opt-google" id="optGoogle">
+          <span class="id-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.1 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg></span>
+          <b data-i18n="id_google">الدخول بحساب جوجل</b>
+          <span data-i18n="id_google_d">ادخل بحساب جوجل على الموقع الحي.</span>
+        </button>
+      </div>
+      <p class="google-msg" id="googleMsg" role="status" aria-live="polite" hidden></p>
+      <form class="id-panel" id="registerPanel" hidden>
+        <button type="button" class="panel-close id-close" data-close="registerPanel" aria-label="إغلاق نموذج التسجيل"><span class="x" aria-hidden="true">×</span> إغلاق</button>
+        <h3>تسجيل قارئ جديد</h3>
+        <label>الاسم<input type="text" id="regName" autocomplete="name" required placeholder="اسمك الكريم"></label>
+        <label>البريد الإلكتروني<input type="email" id="regEmail" autocomplete="email" required placeholder="name@example.com" dir="ltr"></label>
+        <label>كلمة المرور<input type="password" id="regPass" autocomplete="new-password" required minlength="6" placeholder="6 أحرف على الأقل"></label>
+        <p class="id-msg" id="regMsg" aria-live="polite"></p>
+        <button type="submit" class="btn btn-amber">إنشاء الحساب المحلي</button>
+      </form>
+      <form class="id-panel" id="loginPanel" hidden>
+        <button type="button" class="panel-close id-close" data-close="loginPanel" aria-label="إغلاق نموذج الدخول"><span class="x" aria-hidden="true">×</span> إغلاق</button>
+        <h3>دخول قارئ مسجل</h3>
+        <label>البريد الإلكتروني<input type="email" id="logEmail" autocomplete="email" required placeholder="name@example.com" dir="ltr"></label>
+        <label>كلمة المرور<input type="password" id="logPass" autocomplete="current-password" required placeholder="كلمة مرورك"></label>
+        <p class="id-msg" id="logMsg" aria-live="polite"></p>
+        <button type="submit" class="btn btn-amber">دخول</button>
+      </form>
+      <p class="identity-note">حسابك وتقدّمك محفوظان على هذا الجهاز فقط حتى ربط قاعدة بيانات الموقع؛ فلا تسجيل مركزياً ولا شهادات حتى ذلك الحين، والضيف يتصفّح فوراً دون حفظ تقدّمه باسم.</p>
+    </div>
+  </div>
+</div>
+
 
 <div class="ticker" id="ticker" aria-label="الشريط الإخباري">
   <span class="ticker-badge" data-i18n="ticker_badge">أخبار لقاء السبت</span>
@@ -775,6 +891,10 @@ html[dir="ltr"] .lang-box select{direction:ltr}
       <span class="visit-badge" title="عدد زياراتك لهذا الموقع على هذا الجهاز فقط">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
         <span data-i18n="visits_label">زياراتك على هذا الجهاز</span>: <b id="visitCount">1</b>
+      </span>
+      <span class="header-identity" id="headerIdentity" hidden>
+        <span id="headerIdentityText"></span>
+        <button type="button" id="headerSwitch" data-i18n="id_switch">خروج / تبديل الهوية</button>
       </span>
       <button type="button" class="search-btn" id="searchOpen" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
@@ -852,49 +972,6 @@ html[dir="ltr"] .lang-box select{direction:ltr}
       <a class="entry" href="#author"><span class="e-num" aria-hidden="true">6</span><span><b>عن الأستاذ محمد زكي</b><span class="d">صاحب السلسلة وكاتب مقالاتها.</span></span><span class="e-arrow" aria-hidden="true">←</span></a>
       <a class="entry" href="#contact"><span class="e-num" aria-hidden="true">7</span><span><b>القنوات والتواصل</b><span class="d">قناة يوتيوب «لقاء السبت» وروابط المتابعة.</span></span><span class="e-arrow" aria-hidden="true">←</span></a>
     </nav>
-    <div class="identity" id="identityCard">
-      <div class="identity-head">
-        <span class="identity-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></span>
-        <h2 data-i18n="id_title">حدّد هويتك</h2>
-        <p data-i18n="id_sub">هل تسجّل قارئاً جديداً لحفظ تقدّمك في رحلة 303 يوم، أم تدخل بحسابك، أم تتصفّح كضيف؟</p>
-      </div>
-      <div class="identity-status" id="identityStatus" hidden></div>
-      <div class="identity-grid" id="identityGrid">
-        <button type="button" class="id-option opt-register" id="optRegister" aria-expanded="false" aria-controls="registerPanel">
-          <span class="id-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2.5 21c1.3-3.2 4-4.7 7.5-4.7 1.4 0 2.7.25 3.8.8M18 15v6M15 18h6"/></svg></span>
-          <b data-i18n="id_register">تسجيل قارئ جديد</b>
-          <span data-i18n="id_register_d">احفظ تقدّمك في رحلة 303 يوم على هذا الجهاز.</span>
-        </button>
-        <button type="button" class="id-option opt-login" id="optLogin" aria-expanded="false" aria-controls="loginPanel">
-          <span class="id-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-          <b data-i18n="id_login">دخول قارئ مسجل</b>
-          <span data-i18n="id_login_d">ادخل ببريدك وكلمة مرورك المحفوظين هنا.</span>
-        </button>
-        <button type="button" class="id-option opt-guest" id="optGuest">
-          <span class="id-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
-          <b data-i18n="id_guest">الدخول كضيف</b>
-          <span data-i18n="id_guest_d">تصفّح السلسلة فوراً بلا حساب.</span>
-        </button>
-      </div>
-      <form class="id-panel" id="registerPanel" hidden>
-        <button type="button" class="panel-close id-close" data-close="registerPanel" aria-label="إغلاق نموذج التسجيل"><span class="x" aria-hidden="true">×</span> إغلاق</button>
-        <h3>تسجيل قارئ جديد</h3>
-        <label>الاسم<input type="text" id="regName" autocomplete="name" required placeholder="اسمك الكريم"></label>
-        <label>البريد الإلكتروني<input type="email" id="regEmail" autocomplete="email" required placeholder="name@example.com" dir="ltr"></label>
-        <label>كلمة المرور<input type="password" id="regPass" autocomplete="new-password" required minlength="6" placeholder="6 أحرف على الأقل"></label>
-        <p class="id-msg" id="regMsg" aria-live="polite"></p>
-        <button type="submit" class="btn btn-amber">إنشاء الحساب المحلي</button>
-      </form>
-      <form class="id-panel" id="loginPanel" hidden>
-        <button type="button" class="panel-close id-close" data-close="loginPanel" aria-label="إغلاق نموذج الدخول"><span class="x" aria-hidden="true">×</span> إغلاق</button>
-        <h3>دخول قارئ مسجل</h3>
-        <label>البريد الإلكتروني<input type="email" id="logEmail" autocomplete="email" required placeholder="name@example.com" dir="ltr"></label>
-        <label>كلمة المرور<input type="password" id="logPass" autocomplete="current-password" required placeholder="كلمة مرورك"></label>
-        <p class="id-msg" id="logMsg" aria-live="polite"></p>
-        <button type="submit" class="btn btn-amber">دخول</button>
-      </form>
-      <p class="identity-note">حسابك وتقدّمك محفوظان على هذا الجهاز فقط حتى ربط قاعدة بيانات الموقع؛ فلا تسجيل مركزياً ولا شهادات حتى ذلك الحين، والضيف يتصفّح فوراً دون حفظ تقدّمه باسم.</p>
-    </div>
   </div>
   <div class="page" id="page-about" data-page="about" hidden>
     <div class="page-back-bar"><a class="page-back" href="#home"><span aria-hidden="true">→</span> الرجوع إلى الرئيسية</a><span class="page-name">عن السلسلة</span></div>
@@ -1841,6 +1918,12 @@ document.getElementById('jOpen').addEventListener('click',function(){
   'ادخل ببريدك وكلمة مرورك المحفوظين هنا.':['Sign in with the email and password saved here.','Connectez-vous avec l’e-mail et le mot de passe enregistrés ici.'],
   'الدخول كضيف':['Enter as Guest','Entrer comme invité'],
   'تصفّح السلسلة فوراً بلا حساب.':['Browse the series right away, with no account.','Parcourez la série tout de suite, sans compte.'],
+  'الدخول بحساب جوجل':['Sign In with Google','Se connecter avec Google'],
+  'ادخل بحساب جوجل على الموقع الحي.':['Sign in with your Google account on the live site.','Connectez-vous avec votre compte Google sur le site en ligne.'],
+  'الدخول بحساب جوجل يعمل على الموقع الحي بعد ربط Firebase؛ هنا اختر تسجيل قارئ جديد أو دخول قارئ مسجل أو الدخول كضيف.':['Google sign-in works on the live site once Firebase is connected; here, choose Register as a New Reader, Registered Reader Sign-In, or Enter as Guest.','La connexion Google fonctionne sur le site en ligne une fois Firebase connecté ; ici, choisissez Inscription d’un nouveau lecteur, Connexion d’un lecteur inscrit ou Entrer comme invité.'],
+  'تعذر إتمام الدخول بحساب جوجل الآن؛ حاول مرة أخرى أو اختر أحد الخيارات الأخرى.':['Google sign-in could not be completed now; please try again or choose one of the other options.','La connexion Google n’a pas pu aboutir pour le moment ; réessayez ou choisissez une autre option.'],
+  'أهلاً،':['Welcome,','Bienvenue,'],
+  'تتصفّح كضيف':['Browsing as a guest','Navigation en invité'],
   'إغلاق':['Close','Fermer'],
   'الاسم':['Name','Nom'],
   'اسمك الكريم':['Your name','Votre nom'],
@@ -2318,7 +2401,11 @@ document.getElementById('jOpen').addEventListener('click',function(){
   var grid=document.getElementById('identityGrid'),status=document.getElementById('identityStatus');
   var regPanel=document.getElementById('registerPanel'),logPanel=document.getElementById('loginPanel');
   var optReg=document.getElementById('optRegister'),optLog=document.getElementById('optLogin'),
-      optGuest=document.getElementById('optGuest');
+      optGuest=document.getElementById('optGuest'),optGoogle=document.getElementById('optGoogle'),
+      googleMsg=document.getElementById('googleMsg'),gate=document.getElementById('identityGate'),
+      headerId=document.getElementById('headerIdentity'),
+      headerText=document.getElementById('headerIdentityText'),
+      headerSwitch=document.getElementById('headerSwitch');
   if(!grid||!status)return;
   function read(k){try{return JSON.parse(window.localStorage.getItem(k));}catch(e){return null;}}
   function write(k,v){try{window.localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
@@ -2346,8 +2433,8 @@ document.getElementById('jOpen').addEventListener('click',function(){
     if(ses&&ses.type==='reader'){
       var rec=read(READER);
       if(rec){rec.day=day;write(READER,rec);}
-    }else if(ses&&ses.type==='guest'){
-      write(SESSION,{type:'guest',day:day});
+    }else if(ses&&(ses.type==='guest'||ses.type==='google')){
+      ses.day=day;write(SESSION,ses);
     }
     renderStatus(false);
   }
@@ -2372,8 +2459,74 @@ document.getElementById('jOpen').addEventListener('click',function(){
   function enter(session,day){
     write(SESSION,session);
     regPanel.hidden=true;logPanel.hidden=true;
+    if(googleMsg)googleMsg.hidden=true;
     if(day)restoreDay(day);
     renderStatus(true);
+    if(window.openPage)window.openPage('home');
+    window.scrollTo(0,0);
+  }
+  function setGate(open){
+    document.body.classList.toggle('gate-open',open);
+    if(gate)gate.hidden=!open;
+    if(open){
+      grid.hidden=false;status.hidden=true;
+      regPanel.hidden=true;logPanel.hidden=true;
+      optReg.setAttribute('aria-expanded','false');
+      optLog.setAttribute('aria-expanded','false');
+    }
+  }
+  function renderHeader(ses){
+    if(!headerId||!headerText)return;
+    if(!ses){headerId.hidden=true;headerText.innerHTML='';return;}
+    var name='';
+    if(ses.type==='reader'){var rec=read(READER)||{};name=rec.name||ses.email||'';}
+    else if(ses.type==='google'){name=ses.name||ses.email||'';}
+    headerText.innerHTML=name
+      ? '<span>أهلاً،</span> <b>'+esc(name)+'</b>'
+      : '<span>تتصفّح كضيف</span>';
+    headerId.hidden=false;
+  }
+  if(headerSwitch)headerSwitch.addEventListener('click',function(){
+    drop(SESSION);renderStatus(false);
+  });
+  /* Google sign-in: on the live GitHub site the generated bundle injects
+     window.LQ_GOOGLE_SIGN_IN, a function returning a Promise for the
+     Firebase Authentication (Google provider) user {name,email} (or
+     {user:{displayName,email}}). Without that hook — e.g. inside Muse —
+     show an honest message instead of faking a successful sign-in. */
+  if(optGoogle)optGoogle.addEventListener('click',function(){
+    function fail(text){
+      if(googleMsg){googleMsg.textContent=text;googleMsg.hidden=false;
+        googleMsg.scrollIntoView({block:'nearest'});}
+    }
+    if(typeof window.LQ_GOOGLE_SIGN_IN!=='function'){
+      fail('الدخول بحساب جوجل يعمل على الموقع الحي بعد ربط Firebase؛ هنا اختر تسجيل قارئ جديد أو دخول قارئ مسجل أو الدخول كضيف.');
+      return;
+    }
+    optGoogle.disabled=true;
+    Promise.resolve().then(function(){return window.LQ_GOOGLE_SIGN_IN();})
+      .then(function(res){
+        var u=(res&&res.user)?res.user:res;
+        var name=u&&(u.displayName||u.name),email=u&&u.email;
+        if(!name&&!email)throw new Error('no user');
+        enter({type:'google',name:name||'',email:email||'',
+               day:(read(SESSION)&&read(SESSION).day)||journeyDay()},null);
+      })
+      .catch(function(){
+        fail('تعذر إتمام الدخول بحساب جوجل الآن؛ حاول مرة أخرى أو اختر أحد الخيارات الأخرى.');
+      })
+      .then(function(){optGoogle.disabled=false;});
+  });
+  /* gate language select mirrors the header one (single i18n engine) */
+  var gateLang=document.getElementById('gateLangSelect'),
+      mainLang=document.getElementById('langSelect');
+  if(gateLang&&mainLang){
+    gateLang.value=mainLang.value;
+    gateLang.addEventListener('change',function(){
+      mainLang.value=gateLang.value;
+      mainLang.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    mainLang.addEventListener('change',function(){gateLang.value=mainLang.value;});
   }
   regPanel.addEventListener('submit',function(e){
     e.preventDefault();
@@ -2412,32 +2565,10 @@ document.getElementById('jOpen').addEventListener('click',function(){
   });
   function renderStatus(scroll){
     var ses=read(SESSION);
-    if(!ses){status.hidden=true;grid.hidden=false;return;}
-    grid.hidden=true;regPanel.hidden=true;logPanel.hidden=true;status.hidden=false;
-    var html;
-    if(ses.type==='reader'){
-      var rec=read(READER)||{};
-      html='<p>أهلاً بك يا <b>'+esc(rec.name||'قارئنا')+'</b>، أنت داخل بحسابك المحلي على هذا الجهاز. '
-        +'تقدّمك المحفوظ: <b>اليوم '+(rec.day||1)+' من 303</b> في رحلة لقاء السبت.</p>';
-    }else{
-      html='<p>أنت تتصفّح الآن <b>كضيف</b>. تقدّمك على هذا الجهاز: <b>اليوم '+(ses.day||journeyDay())
-        +' من 303</b>، وسجّل قارئاً جديداً لحفظه باسمك.</p>';
-    }
-    html+='<div class="st-actions">'
-      +'<button type="button" class="btn btn-amber" id="stContinue">أكمل رحلة 303 يوم</button>'
-      +'<button type="button" class="btn btn-teal" id="stArticles">تصفّح المقالات</button>'
-      +'<button type="button" class="btn btn-teal" id="stOut">خروج / تبديل الهوية</button></div>';
-    status.innerHTML=html;
-    document.getElementById('stContinue').addEventListener('click',function(){
-      var s2=read(SESSION),rec2=read(READER);
-      restoreDay(s2&&s2.type==='reader'?(rec2&&rec2.day):(s2&&s2.day));
-      window.openPage('journey');
-    });
-    document.getElementById('stArticles').addEventListener('click',function(){window.openPage('articles');});
-    document.getElementById('stOut').addEventListener('click',function(){
-      drop(SESSION);renderStatus(false);
-    });
-    if(scroll)status.scrollIntoView({block:'nearest'});
+    renderHeader(ses);
+    if(!ses){setGate(true);return;}
+    status.hidden=true;grid.hidden=true;regPanel.hidden=true;logPanel.hidden=true;
+    setGate(false);
   }
   var ses0=read(SESSION);
   if(ses0){
@@ -2530,18 +2661,73 @@ document.getElementById('jOpen').addEventListener('click',function(){
 })();
 
 </script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
-(function(){var c=window.LIQAA_FIREBASE_CONFIG;if(!c)return;
-fetch(c.databaseURL+"/articles.json").then(function(r){return r.json()}).then(function(d){
-if(!d)return;var items=Object.keys(d).map(function(k){return d[k]}).filter(function(a){return a&&a.title});
-if(!items.length)return;var grid=document.getElementById("artGrid");if(!grid)return;
-var empty=document.getElementById("artEmpty");if(empty)empty.style.display="none";
-items.forEach(function(a){var card=document.createElement("article");card.className="card";
-var h=document.createElement("h3");h.textContent=a.title;card.appendChild(h);
-if(a.excerpt){var ex=document.createElement("p");ex.textContent=a.excerpt;card.appendChild(ex)}
-["youtube","audio","plate"].forEach(function(k){if(a[k]){var l=document.createElement("a");l.href=a[k];l.target="_blank";l.rel="noopener";l.textContent=k==="youtube"?"شاهد الفيديو":k==="audio"?"استمع للصوتية":"اللوحة";card.appendChild(l)}});
-grid.appendChild(card)});}).catch(function(){});})();
+(function(){
+  var cfg=window.LIQAA_FIREBASE_CONFIG;
+  function app(){
+    if(!window.firebase||!cfg)throw new Error('firebase unavailable');
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    return firebase.app();
+  }
+  /* Real Google sign-in via Firebase Authentication (project liqaelsabt-eb291).
+     Requires the Google provider enabled in Firebase Console > Authentication. */
+  window.LQ_GOOGLE_SIGN_IN=function(){
+    app();
+    var provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    return firebase.auth().signInWithPopup(provider).then(function(res){
+      var u=res&&res.user;
+      if(!u)throw new Error('no user');
+      return {name:u.displayName||'',email:u.email||''};
+    });
+  };
+  function decorateHeader(){
+    try{
+      var ses=JSON.parse(window.localStorage.getItem('lq-session')||'null');
+      var el=document.getElementById('headerIdentityText');
+      if(ses&&ses.type==='google'&&ses.email&&el&&el.textContent.indexOf(ses.email)===-1){
+        var span=document.createElement('span');
+        span.textContent=' ('+ses.email+')';
+        el.appendChild(span);
+      }
+    }catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded',decorateHeader);
+  var ht=document.getElementById('headerIdentityText');
+  if(ht&&window.MutationObserver){
+    new MutationObserver(function(){decorateHeader();}).observe(ht,{childList:true});
+  }
+  setTimeout(decorateHeader,500);
+  var sw=document.getElementById('headerSwitch');
+  if(sw)sw.addEventListener('click',function(){
+    try{app();firebase.auth().signOut().catch(function(){});}catch(e){}
+  });
+  /* Articles from Firebase Realtime Database */
+  if(cfg&&cfg.databaseURL){
+    fetch(cfg.databaseURL+"/articles.json").then(function(r){return r.json()}).then(function(d){
+      if(!d)return;
+      var items=Object.keys(d).map(function(k){return d[k]}).filter(function(a){return a&&a.title});
+      if(!items.length)return;
+      var grid=document.getElementById("artGrid");if(!grid)return;
+      var empty=document.getElementById("artEmpty");if(empty)empty.style.display="none";
+      items.forEach(function(a){
+        var card=document.createElement("article");card.className="card";
+        var h=document.createElement("h3");h.textContent=a.title;card.appendChild(h);
+        if(a.excerpt){var ex=document.createElement("p");ex.textContent=a.excerpt;card.appendChild(ex)}
+        ["youtube","audio","plate"].forEach(function(k){
+          if(a[k]){var l=document.createElement("a");l.href=a[k];l.target="_blank";l.rel="noopener";
+            l.textContent=k==="youtube"?"شاهد الفيديو":k==="audio"?"استمع للصوتية":"اللوحة";
+            card.appendChild(l)}
+        });
+        grid.appendChild(card);
+      });
+    }).catch(function(){});
+  }
+})();
 </script>
 </body>
 </html>
